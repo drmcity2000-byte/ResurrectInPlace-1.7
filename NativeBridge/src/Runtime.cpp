@@ -469,9 +469,20 @@ namespace RIP
             SKSE::log::critical("Unsupported runtime {}. Resurrect in Place 1.7 requires Skyrim SE 1.5.97.0.", runtime.string());
             return false;
         }
-        g_hooksReady = true;
-        SKSE::log::info("RIP 1.7 native runtime initialized for Skyrim SE 1.5.97.0.");
+        g_hooksReady = false;
+        SKSE::log::info("RIP 1.7 native runtime verified for Skyrim SE 1.5.97.0; waiting for hook installation.");
         return true;
+    }
+
+    void SetHooksReady(bool ready)
+    {
+        g_hooksReady = ready;
+        if (!ready) {
+            g_playerValidated = false;
+            SKSE::log::critical("RIP 1.7 protection remains disabled because required hooks are unavailable.");
+        } else {
+            SKSE::log::info("RIP 1.7 player protection hooks are ready.");
+        }
     }
 
     void OnDataLoaded()
