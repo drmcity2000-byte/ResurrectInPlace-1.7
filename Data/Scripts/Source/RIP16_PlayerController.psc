@@ -1,28 +1,82 @@
 Scriptname RIP16_PlayerController extends Quest
 
-; Player-only registration coordinator. Attach to Resurrect_Quest.
-; The native plugin owns all actor resolution, incoming damage interception,
-; ragdoll, external scene ownership, recovery timing and recovery transition.
-; It accepts only Game.GetPlayer() when the player's ActorBase.GetSex() == 1.
+; Player-only recovery coordinator. The native bridge resolves only
+; Game.GetPlayer() and verifies ActorBase.GetSex() == 1. No NPC or follower
+; actor can be passed into this script or become a RIP receiver.
 
 RIP16_Settings Property Settings Auto
+Int Property STATE_NORMAL = 0 AutoReadOnly
+Int Property STATE_DOWNED = 1 AutoReadOnly
+Int Property STATE_EXTERNAL_SCENE = 2 AutoReadOnly
+Int Property STATE_RECOVERY_PENDING = 3 AutoReadOnly
+Int Property STATE_RECOVERING = 4 AutoReadOnly
+Int Property STATE_UNKNOWN = 5 AutoReadOnly
+
+Bool _recoveryRequested = False
+Bool _bridgeReady = False
+
+Function StartPolling(Float afDelay = 1.0)
+    If afDelay < 0.25
+        afDelay = 0.25
+    ElseIf afDelay > 5.0
+        afDelay = 5.0
+    EndIf
+    RegisterForSingleUpdate(afDelay)
+EndFunction
 
 Function ValidateAndNotifyNative()
-    ; Native code resolves the one and only player receiver and checks sex.
-    ; No NPC/follower reference or arbitrary actor is accepted from Papyrus.
+    _bridgeReady = False
     RIP17_NativeBridge.NotifyPlayerLoad()
+    _bridgeReady = True
     If Settings != None
         Settings.PushAllToNative()
-    EndIf
-    If Settings != None && Settings.bDebugLogging
-        Debug.Trace("[RIP17] Native bridge asked to validate the female player receiver.")
     EndIf
 EndFunction
 
 Event OnInit()
     ValidateAndNotifyNative()
+    StartPolling(0.5)
 EndEvent
 
 Event OnPlayerLoadGame()
+    _recoveryRequested = False
     ValidateAndNotifyNative()
+    StartPolling(0.5)
+EndEvent
+
+Event OnUpdate()
+    If !_bridgeReady || Settings == None || !Settings.bModEnabled
+        _recoveryRequested = False
+        StartPolling(1.0)
+        Return
+    EndIf
+
+    Int state = RIP17_NativeBridge.GetPlayerState()
+    If state < STATE_NORMAL || state > STATE_UNKNOWN
+        state = STATE_UNKNOWN
+    EndIf
+
+    If state == STATE_DOWNED || state == STATE_EXTERNAL_SCENE
+        If Settings.bEnableRecovery && Settings.bAutomaticGetUp && !_recoveryRequested
+            ; Native code waits for the configured delay and for any detected
+            ; external scene/killmove ownership to be released.
+            If RIP17_NativeBridge.IsSafeRecoveryReady()
+                _recoveryRequested = RIP17_NativeBridge.RequestSafeRecovery()
+                If _recoveryRequested
+                    StartPolling(0.25)
+                    Return
+                EndIf
+            EndIf
+        EndIf
+        StartPolling(0.25)
+    ElseIf state == STATE_RECOVERY_PENDING || state == STATE_RECOVERING
+        StartPolling(0.25)
+    Else
+        _recoveryRequested = False
+        StartPolling(1.0)
+    EndIf
+
+    If Settings.bDebugLogging
+        Debug.Trace("[RIP17] native state=" + state + " recoveryRequested=" + _recoveryRequested)
+    EndIf
 EndEvent
