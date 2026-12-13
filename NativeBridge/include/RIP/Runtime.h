@@ -29,6 +29,7 @@ namespace RIP
 
     // Return true when the final KillImpl call must be suppressed.
     bool FilterPlayerKill(RE::Actor* target, RE::Actor* attacker, float damage);
+    void BeginDownedFromHealthBoundary();
 
     void SetSetting(std::string key, float value);
     void NotifyPlayerLoad();
