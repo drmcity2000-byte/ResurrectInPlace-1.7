@@ -579,8 +579,14 @@ namespace RIP
                 float remainingSeconds{ 0.0F };
                 float healthFloor{ 1.0F };
             } record;
-            if (length != sizeof(record) || serialization->ReadRecordData(record) != sizeof(record) ||
-                record.version != 1 || !std::isfinite(record.remainingSeconds) ||
+            if (length != sizeof(record)) {
+                SkipRecordData(serialization, length);
+                SKSE::log::warn("Discarded RIP co-save record with unexpected length.");
+                continue;
+            }
+            const auto bytesRead = serialization->ReadRecordData(record);
+            if (bytesRead != sizeof(record) || record.version != 1 ||
+                !std::isfinite(record.remainingSeconds) ||
                 record.remainingSeconds < 0.0F || record.remainingSeconds > 30.0F) {
                 SKSE::log::warn("Discarded invalid RIP co-save state.");
                 continue;
