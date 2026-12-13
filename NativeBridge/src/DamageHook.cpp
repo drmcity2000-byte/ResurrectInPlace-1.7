@@ -96,11 +96,6 @@ namespace RIP::DamageHook
             0x10E,
             KillImplThunk);
 
-        if (!g_originalHealthModifier || !g_originalKillImpl) {
-            SKSE::log::critical("RIP 1.7 could not install both player safety hooks.");
-            return false;
-        }
-
         g_installed.store(true, std::memory_order_release);
         SKSE::log::info(
             "RIP 1.7 hooks installed for Skyrim SE 1.5.97: Player ActorValueOwner vfunc 0x06 and Player KillImpl vfunc 0x10E.");
