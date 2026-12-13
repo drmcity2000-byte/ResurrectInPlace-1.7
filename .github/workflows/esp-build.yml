@@ -1,0 +1,73 @@
+name: Build RIP 1.7 ESP
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-esp:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install YAML transformer dependency
+        run: python -m pip install PyYAML==6.0.2
+
+      - name: Restore and verify byte-preserved 1.5 plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/original-1.5
+          gzip -dc reference/1.5/ResurrectInPlace_1.5.esp.gz > "build/original-1.5/Resurrect in Place.esp"
+          echo "6f9847b5be6068a4fa995165a5606a744955315691118166116add7f99a66e24  build/original-1.5/Resurrect in Place.esp" | sha256sum --check
+          test "$(stat -c%s "build/original-1.5/Resurrect in Place.esp")" = "8188"
+
+      - name: Install pinned Spriggit
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool install --global Spriggit.CLI --version 0.41.0
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          dotnet tool list --global | grep -iF "spriggit.cli"
+
+      - name: Serialize original ESP
+        shell: bash
+        run: |
+          set -euo pipefail
+          spriggit serialize --InputPath "build/original-1.5/Resurrect in Place.esp" --OutputPath build/plugin-src --GameRelease SkyrimSE --PackageName Spriggit.Yaml --PackageVersion 0.41.0
+
+      - name: Transform plugin records for 1.7
+        run: python tools/prepare_plugin_yaml.py build/plugin-src
+
+      - name: Deserialize 1.7 ESP
+        shell: bash
+        run: |
+          set -euo pipefail
+          spriggit deserialize --InputPath build/plugin-src --OutputPath "build/Resurrect in Place.esp"
+          test -s "build/Resurrect in Place.esp"
+          test "$(stat -c%s "build/Resurrect in Place.esp")" -gt 1000
+
+      - name: Upload rebuilt ESP preview (not a complete Vortex release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIP17-ESP-${{ github.sha }}
+          path: build/Resurrect in Place.esp
+          if-no-files-found: error
+          retention-days: 14
