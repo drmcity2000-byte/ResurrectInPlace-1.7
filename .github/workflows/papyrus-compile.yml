@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IMPORTS="BuildDependencies/Engine;BuildDependencies/Engine;build-deps/skse64/scripts/modified;build-deps/skse64/scripts/vanilla;BuildDependencies/SkyUI"
+          IMPORTS="BuildDependencies/Engine;build-deps/skse64/scripts/modified;build-deps/skse64/scripts/vanilla;BuildDependencies/SkyUI"
           mkdir -p Data/Scripts
           "$PEX_TOOL" compile Data/Scripts/Source --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out Data/Scripts --user "RIP17 Build" --computer "GitHub Actions"
           for name in RIP16_Settings RIP16_PlayerController RIP16_MCM RIP17_NativeBridge; do
