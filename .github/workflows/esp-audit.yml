@@ -1,0 +1,59 @@
+name: Audit original ESP records
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  serialize-original:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore byte-preserved 1.5 plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/original-1.5
+          gzip -dc reference/1.5/ResurrectInPlace_1.5.esp.gz > "build/original-1.5/Resurrect in Place.esp"
+          echo "6f9847b5be6068a4fa995165a5606a744955315691118166116add7f99a66e24  build/original-1.5/Resurrect in Place.esp" | sha256sum --check
+          test "$(stat -c%s "build/original-1.5/Resurrect in Place.esp")" = "8188"
+
+      - name: Install pinned Spriggit
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool install --global Spriggit.CLI --version 0.41.0
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          "$HOME/.dotnet/tools/spriggit" --version
+
+      - name: Serialize original ESP for record audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          spriggit serialize \
+            --InputPath "build/original-1.5/Resurrect in Place.esp" \
+            --OutputPath "build/plugin-audit/1.5" \
+            --GameRelease SkyrimSE \
+            --PackageName Spriggit.Yaml
+          test -d "build/plugin-audit/1.5"
+
+      - name: Upload record audit snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIP17-Original-1.5-ESP-Audit-${{ github.sha }}
+          path: build/plugin-audit/1.5
+          if-no-files-found: error
+          retention-days: 14
