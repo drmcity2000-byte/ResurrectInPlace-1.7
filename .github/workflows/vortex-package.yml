@@ -21,6 +21,10 @@ on:
       - '.github/workflows/vortex-package.yml'
   workflow_dispatch:
 
+concurrency:
+  group: rip17-vortex-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

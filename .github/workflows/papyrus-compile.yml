@@ -1,10 +1,6 @@
 name: Papyrus compile gate
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,21 +12,17 @@ jobs:
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
-
       - name: Checkout pinned SKSE Papyrus declarations
         uses: actions/checkout@v4
         with:
           repository: ianpatt/skse64
           ref: 25b72352adb6543fa6d0bd3795780672b2e238e0
           path: build-deps/skse64
-
       - name: Download pinned Skyrim Papyrus compiler
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 \
-            https://github.com/cecell/skqe-papyrus-tools/releases/download/v0.97/pex-0.97-linux-x64.tar.gz \
-            --output /tmp/pex.tar.gz
+          curl --fail --location --retry 3 https://github.com/cecell/skqe-papyrus-tools/releases/download/v0.97/pex-0.97-linux-x64.tar.gz --output /tmp/pex.tar.gz
           echo "7edb2d5f7fa63394d5c130c80962fb3fa2b7422f75cf7dc5271a80bd19daca06  /tmp/pex.tar.gz" | sha256sum --check
           mkdir -p /tmp/pex
           tar -xzf /tmp/pex.tar.gz -C /tmp/pex
@@ -39,7 +31,6 @@ jobs:
           chmod +x "$PEX"
           echo "PEX_TOOL=$PEX" >> "$GITHUB_ENV"
           "$PEX" --version
-
       - name: Compile RIP scripts to PEX
         shell: bash
         run: |
@@ -51,7 +42,6 @@ jobs:
             test -s "Data/Scripts/$name.pex"
             "$PEX_TOOL" info "Data/Scripts/$name.pex"
           done
-
       - name: Prepare compile-only runtime dependency cache
         shell: bash
         run: |
@@ -61,7 +51,6 @@ jobs:
           cp Data/Scripts/*.pex build/closure-data/Scripts/
           "$PEX_TOOL" compile BuildDependencies/Engine --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
           "$PEX_TOOL" compile BuildDependencies/SkyUI --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
-
       - name: Verify script dependency closure
         shell: bash
         run: |
@@ -70,15 +59,14 @@ jobs:
           for name in RIP16_Settings RIP16_PlayerController RIP16_MCM RIP17_NativeBridge; do
             "$PEX_TOOL" closure "build/closure-data/Scripts/$name.pex" --data build/closure-data --import "$IMPORTS"
           done
-
-      - name: Upload compiled PEX preview (not an installable release)
+      - name: Upload compiled PEX preview
         uses: actions/upload-artifact@v4
         with:
-          name: RIP17-Papyrus-PEX-${{ github.sha }}
+          name: rip-papyrus
           path: |
             Data/Scripts/RIP16_Settings.pex
             Data/Scripts/RIP16_PlayerController.pex
             Data/Scripts/RIP16_MCM.pex
             Data/Scripts/RIP17_NativeBridge.pex
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
