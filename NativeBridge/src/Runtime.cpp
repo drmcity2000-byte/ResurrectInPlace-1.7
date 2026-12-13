@@ -98,13 +98,6 @@ namespace
         return g_externalSceneDepth > 0;
     }
 
-    void LogDebug(std::string_view message)
-    {
-        if (GetConfig().debugLogging) {
-            SKSE::log::info("[RIP17] {}", message);
-        }
-    }
-
     void EnterDownedPose(RE::PlayerCharacter* player, bool enableRagdoll)
     {
         if (!player || !enableRagdoll) {
@@ -156,6 +149,8 @@ namespace
             return true;
         }
         if (player->IsInKillMove()) {
+            std::scoped_lock lock(g_stateMutex);
+            g_externalSceneSeen = true;
             return true;
         }
         return false;
@@ -249,7 +244,8 @@ namespace RIP
         }
 
         auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!player || owner != player->AsActorValueOwner() || !IsFemalePlayer(player)) {
+        if (!g_hooksReady || !g_playerValidated ||
+            !player || owner != player->AsActorValueOwner() || !IsFemalePlayer(player)) {
             return false;
         }
 
@@ -304,7 +300,8 @@ namespace RIP
     bool FilterPlayerKill(RE::Actor* target, RE::Actor*, float)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!target || !player || target != player || !IsFemalePlayer(player)) {
+        if (!g_hooksReady || !g_playerValidated ||
+            !target || !player || target != player || !IsFemalePlayer(player)) {
             return false;
         }
 
@@ -324,6 +321,11 @@ namespace RIP
             }
         }
 
+        if (!config.preventLethalDamage &&
+            !(config.ragdollMode == 1 && config.enableRagdoll)) {
+            return false;
+        }
+
         // KillImpl is a secondary guard for script-driven kills. Some such
         // paths may already have set Health to zero before this function; the
         // normal no-zero guarantee is provided by the modifier hook above.
@@ -341,6 +343,15 @@ namespace RIP
 
         EnterDowned(player, true);
         return true;
+    }
+
+    void BeginDownedFromHealthBoundary()
+    {
+        if (!g_hooksReady || !g_playerValidated) {
+            return;
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        EnterDowned(player, true);
     }
 
     void NotifyPlayerLoad()
@@ -433,6 +444,7 @@ namespace RIP
     {
         std::scoped_lock lock(g_stateMutex);
         ++g_externalSceneDepth;
+        g_externalSceneSeen = true;
         if (g_state == PlayerState::kDowned) {
             g_state = PlayerState::kExternalScene;
         }
@@ -518,7 +530,11 @@ namespace RIP
                 record.remainingSeconds = std::clamp(config.recoveryDelaySeconds - elapsed, 0.0F, 30.0F);
             }
         }
-        return serialization->WriteRecord('RIPS', 1, record);
+        constexpr auto kStateRecord = (static_cast<std::uint32_t>('R') |
+            (static_cast<std::uint32_t>('I') << 8U) |
+            (static_cast<std::uint32_t>('P') << 16U) |
+            (static_cast<std::uint32_t>('S') << 24U));
+        return serialization->WriteRecord(kStateRecord, 1, record);
     }
 
     void LoadState(SKSE::SerializationInterface* serialization)
@@ -531,7 +547,12 @@ namespace RIP
         std::uint32_t version = 0;
         std::uint32_t length = 0;
         while (serialization->GetNextRecordInfo(type, version, length)) {
-            if (type != 'RIPS' || version != 1) {
+            constexpr auto kStateRecord = (static_cast<std::uint32_t>('R') |
+                (static_cast<std::uint32_t>('I') << 8U) |
+                (static_cast<std::uint32_t>('P') << 16U) |
+                (static_cast<std::uint32_t>('S') << 24U));
+            if (type != kStateRecord || version != 1) {
+                serialization->SkipRecord();
                 continue;
             }
             struct SaveRecord
