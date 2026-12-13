@@ -40,6 +40,7 @@ namespace RIP
     void EndExternalScene();
 
     bool InstallRuntime();
+    void SetHooksReady(bool ready);
     void OnDataLoaded();
     void OnNewGame();
     void OnPreLoadGame();
