@@ -10,7 +10,7 @@ FILES = {
     "RIP16_Settings.psc": "Quest",
     "RIP16_MCM.psc": "SKI_ConfigBase",
     "RIP16_PlayerController.psc": "Quest",
-    "RIP17_NativeBridge.psc": "Hidden",
+    "RIP17_NativeBridge.psc": "Quest",
 }
 errors = []
 sources = {}
