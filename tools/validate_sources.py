@@ -9,7 +9,7 @@ SRC = ROOT / "Data" / "Scripts" / "Source"
 FILES = {
     "RIP16_Settings.psc": "Quest",
     "RIP16_MCM.psc": "SKI_ConfigBase",
-    "RIP16_PlayerController.psc": "ReferenceAlias",
+    "RIP16_PlayerController.psc": "Quest",
 }
 errors = []
 sources = {}
