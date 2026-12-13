@@ -1,0 +1,74 @@
+name: Build RIP 1.7 Native SKSE DLL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-native:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Restore pinned vcpkg
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkgRoot = Join-Path $env:RUNNER_TEMP 'vcpkg'
+          git clone https://github.com/microsoft/vcpkg.git $vcpkgRoot
+          git -C $vcpkgRoot checkout 908da3a305a0a8028d9602ab241b433652b3df69
+          & (Join-Path $vcpkgRoot 'bootstrap-vcpkg.bat') -disableMetrics
+          if ($LASTEXITCODE -ne 0) { throw 'vcpkg bootstrap failed' }
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VCPKG_DEFAULT_TRIPLET=x64-windows-static-md" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install CommonLibSSE-NG dependency
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & (Join-Path $env:VCPKG_ROOT 'vcpkg.exe') install --triplet x64-windows-static-md --x-manifest-root NativeBridge
+          if ($LASTEXITCODE -ne 0) { throw 'vcpkg dependency install failed' }
+
+      - name: Configure native plugin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cmake -S NativeBridge -B build/native -G "Visual Studio 17 2022" -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
+          if ($LASTEXITCODE -ne 0) { throw 'Native plugin CMake configure failed' }
+
+      - name: Build native plugin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cmake --build build/native --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'Native plugin compile/link failed' }
+
+      - name: Verify native DLL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dll = Get-ChildItem -Path build/native -Filter ResurrectInPlace.dll -Recurse | Select-Object -First 1
+          if (-not $dll -or $dll.Length -lt 10000) { throw 'Expected native DLL missing or implausibly small' }
+          Get-FileHash $dll.FullName -Algorithm SHA256
+          New-Item -ItemType Directory -Force -Path build/native-artifact/SKSE/Plugins | Out-Null
+          Copy-Item $dll.FullName build/native-artifact/SKSE/Plugins/ResurrectInPlace.dll
+
+      - name: Upload native DLL compile artifact (not a Vortex release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIP17-Native-DLL-${{ github.sha }}
+          path: build/native-artifact/SKSE/Plugins/ResurrectInPlace.dll
+          if-no-files-found: error
+          retention-days: 14
