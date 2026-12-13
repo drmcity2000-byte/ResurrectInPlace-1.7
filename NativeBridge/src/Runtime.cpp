@@ -517,6 +517,22 @@ namespace RIP
         OnNewGame();
     }
 
+    namespace
+    {
+        void SkipRecordData(SKSE::SerializationInterface* serialization, std::uint32_t length)
+        {
+            std::array<std::byte, 256> discard{};
+            while (length > 0) {
+                const auto amount = std::min<std::uint32_t>(length, static_cast<std::uint32_t>(discard.size()));
+                const auto read = serialization->ReadRecordData(discard.data(), amount);
+                if (read == 0) {
+                    break;
+                }
+                length -= read;
+            }
+        }
+    }
+
     bool SaveState(SKSE::SerializationInterface* serialization)
     {
         if (!serialization) {
@@ -561,7 +577,7 @@ namespace RIP
                 (static_cast<std::uint32_t>('P') << 16U) |
                 (static_cast<std::uint32_t>('S') << 24U));
             if (type != kStateRecord || version != 1) {
-                serialization->SkipRecord();
+                SkipRecordData(serialization, length);
                 continue;
             }
             struct SaveRecord
