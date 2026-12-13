@@ -43,12 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          spriggit serialize \
-            --InputPath "build/original-1.5/Resurrect in Place.esp" \
-            --OutputPath "build/plugin-audit/1.5" \
-            --GameRelease SkyrimSE \
-            --PackageName Spriggit.Yaml \\
-            --PackageVersion 0.41.0
+          spriggit serialize --InputPath "build/original-1.5/Resurrect in Place.esp" --OutputPath "build/plugin-audit/1.5" --GameRelease SkyrimSE --PackageName Spriggit.Yaml --PackageVersion 0.41.0
           test -d "build/plugin-audit/1.5"
 
       - name: Upload record audit snapshot
