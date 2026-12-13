@@ -86,7 +86,9 @@ namespace
             return false;
         }
         const auto* scene = player->GetCurrentScene();
-        return scene && scene->isPlaying;
+        // Vanilla killmoves are handled by the player KillImpl guard; they
+        // are not treated as an externally-owned defeat scene.
+        return scene && scene->isPlaying && !player->IsInKillMove();
     }
 
     [[nodiscard]] bool IsExternalOwnerPresent(RE::PlayerCharacter* player, const Config& config)
@@ -149,8 +151,6 @@ namespace
             return true;
         }
         if (player->IsInKillMove()) {
-            std::scoped_lock lock(g_stateMutex);
-            g_externalSceneSeen = true;
             return true;
         }
         return false;
