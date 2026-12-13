@@ -44,7 +44,7 @@ namespace
         if (handled) {
             g_originalHealthModifier(owner, modifier, actorValue, adjustedDelta);
             if (enterDowned) {
-                if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                if (RE::PlayerCharacter::GetSingleton()) {
                     // Called after the original Health write has committed the
                     // strictly-positive boundary, not before.
                     // Runtime handles the state/pose transition on this same
