@@ -10,6 +10,7 @@ FILES = {
     "RIP16_Settings.psc": "Quest",
     "RIP16_MCM.psc": "SKI_ConfigBase",
     "RIP16_PlayerController.psc": "Quest",
+    "RIP17_NativeBridge.psc": "Hidden",
 }
 errors = []
 sources = {}
@@ -80,6 +81,17 @@ if "RIP16_PlayerController.psc" in sources:
     ]:
         if required not in player:
             errors.append(f"player controller missing required event contract: {required}")
+
+if "RIP17_NativeBridge.psc" in sources:
+    bridge = sources["RIP17_NativeBridge.psc"]
+    for token in [
+        "GetPlayerState() Global Native",
+        "IsSafeRecoveryReady() Global Native",
+        "RequestSafeRecovery() Global Native",
+        "NotifyPlayerLoad() Global Native",
+    ]:
+        if token not in bridge:
+            errors.append(f"native bridge ABI declaration missing: {token}")
 
 if "RIP16_Settings.psc" in sources:
     settings = sources["RIP16_Settings.psc"]
