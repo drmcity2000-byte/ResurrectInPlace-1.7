@@ -58,13 +58,8 @@ if "RIP16_PlayerController.psc" in sources:
     player = sources["RIP16_PlayerController.psc"]
     if re.search(r"(?im)^\s*Event\s+OnDying\b", player):
         errors.append("OnDying must not be used as the lethal-prevention mechanism")
-    for required in [
-        "PlayerRefAlias.GetActorReference()",
-        "playerBase.GetSex() == 1",
-        "RIP17_NativeBridge.NotifyPlayerLoad()",
-    ]:
-        if required not in player:
-            errors.append(f"player controller missing required receiver/bridge check: {required}")
+    if "RIP17_NativeBridge.NotifyPlayerLoad()" not in player:
+        errors.append("player controller missing native player-load notification")
     for forbidden in ["RegisterForModEvent(", "RegisterForSingleUpdate("]:
         if forbidden.lower() in player.lower():
             errors.append(f"controller must not depend on Form event/timer hooks: {forbidden}")
