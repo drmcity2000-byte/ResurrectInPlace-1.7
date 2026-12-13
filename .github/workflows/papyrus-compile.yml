@@ -52,13 +52,26 @@ jobs:
             "$PEX_TOOL" info "Data/Scripts/$name.pex"
           done
 
+      - name: Prepare compile-only runtime dependency cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMPORTS="BuildDependencies/Engine;build-deps/skse64/scripts/modified;build-deps/skse64/scripts/vanilla;BuildDependencies/SkyUI"
+          mkdir -p build/closure-data/Scripts
+          cp Data/Scripts/*.pex build/closure-data/Scripts/
+          "$PEX_TOOL" compile BuildDependencies/Engine --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
+          "$PEX_TOOL" compile BuildDependencies/SkyUI --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
+          for name in Quest Alias ReferenceAlias; do
+            "$PEX_TOOL" compile "build-deps/skse64/scripts/vanilla/$name.psc" --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
+          done
+
       - name: Verify script dependency closure
         shell: bash
         run: |
           set -euo pipefail
           IMPORTS="BuildDependencies/Engine;build-deps/skse64/scripts/modified;build-deps/skse64/scripts/vanilla;BuildDependencies/SkyUI"
           for name in RIP16_Settings RIP16_PlayerController RIP16_MCM RIP17_NativeBridge; do
-            "$PEX_TOOL" closure "Data/Scripts/$name.pex" --data Data --import "$IMPORTS"
+            "$PEX_TOOL" closure "build/closure-data/Scripts/$name.pex" --data build/closure-data --import "$IMPORTS"
           done
 
       - name: Upload compiled PEX preview (not an installable release)
