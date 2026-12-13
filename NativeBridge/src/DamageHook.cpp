@@ -48,11 +48,9 @@ namespace
                     // Called after the original Health write has committed the
                     // strictly-positive boundary, not before.
                     // Runtime handles the state/pose transition on this same
-                    // game-thread call path.
-                    RIP::FilterPlayerKill(nullptr, nullptr, 0.0F);
-                    if (auto* state = player->AsActorState()) {
-                        state->actorState1.knockState = RE::KNOCK_STATE_ENUM::kDown;
-                    }
+                    // game-thread call path, after the positive Health floor
+                    // has been committed by the original modifier function.
+                    RIP::BeginDownedFromHealthBoundary();
                 }
             }
             return;
