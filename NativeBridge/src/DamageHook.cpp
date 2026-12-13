@@ -121,6 +121,7 @@ namespace RIP::DamageHook
         }
 
         g_installed.store(true, std::memory_order_release);
+        RIP::SetHooksReady(true);
         SKSE::log::info(
             "RIP 1.7 hooks installed for Skyrim SE 1.5.97: Player ActorValueOwner vfunc 0x06 and Player KillImpl vfunc 0x10E.");
         return true;
