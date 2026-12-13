@@ -45,13 +45,14 @@ Event OnPlayerLoadGame()
 EndEvent
 
 Event OnUpdate()
+    Int state = STATE_UNKNOWN
     If !_bridgeReady || Settings == None || !Settings.bModEnabled
         _recoveryRequested = False
         StartPolling(1.0)
         Return
     EndIf
 
-    Int state = RIP17_NativeBridge.GetPlayerState()
+    state = RIP17_NativeBridge.GetPlayerState()
     If state < STATE_NORMAL || state > STATE_UNKNOWN
         state = STATE_UNKNOWN
     EndIf
