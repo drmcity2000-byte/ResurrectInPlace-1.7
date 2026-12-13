@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           dotnet tool install --global Spriggit.CLI --version 0.41.0
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-          "$HOME/.dotnet/tools/spriggit" --version
+          dotnet tool list --global | grep -F "Spriggit.CLI"
 
       - name: Serialize original ESP for record audit
         shell: bash
