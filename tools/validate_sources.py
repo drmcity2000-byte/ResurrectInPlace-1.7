@@ -60,15 +60,19 @@ if "RIP16_PlayerController.psc" in sources:
         errors.append("OnDying must not be used as the lethal-prevention mechanism")
     if "RIP17_NativeBridge.NotifyPlayerLoad()" not in player:
         errors.append("player controller missing native player-load notification")
-    for forbidden in ["RegisterForModEvent(", "RegisterForSingleUpdate("]:
-        if forbidden.lower() in player.lower():
-            errors.append(f"controller must not depend on Form event/timer hooks: {forbidden}")
+    if "RegisterForSingleUpdate(" not in player or "Event OnUpdate()" not in player:
+        errors.append("controller must contain the native recovery polling loop")
 
 if "RIP17_NativeBridge.psc" in sources:
     bridge = sources["RIP17_NativeBridge.psc"]
     for token in [
         "SetSetting(String asKey, Float afValue) Global Native",
         "NotifyPlayerLoad() Global Native",
+        "GetPlayerState() Global Native",
+        "IsSafeRecoveryReady() Global Native",
+        "RequestSafeRecovery() Global Native",
+        "BeginExternalScene() Global Native",
+        "EndExternalScene() Global Native",
     ]:
         if token not in bridge:
             errors.append(f"native bridge ABI declaration missing: {token}")
