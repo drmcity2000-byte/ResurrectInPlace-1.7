@@ -262,6 +262,7 @@ namespace RIP
         {
             std::scoped_lock lock(g_stateMutex);
             if (g_state == PlayerState::kDowned ||
+                g_state == PlayerState::kExternalScene ||
                 g_state == PlayerState::kRecoveryPending ||
                 g_state == PlayerState::kRecovering) {
                 delta = 0.0F;
