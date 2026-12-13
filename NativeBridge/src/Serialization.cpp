@@ -5,8 +5,15 @@
 
 namespace
 {
-    constexpr std::uint32_t kSerializationID = 'RIP7';
-    constexpr std::uint32_t kStateRecordType = 'RIPS';
+    constexpr std::uint32_t FourCC(char a, char b, char c, char d) noexcept
+    {
+        return static_cast<std::uint32_t>(static_cast<unsigned char>(a)) |
+            (static_cast<std::uint32_t>(static_cast<unsigned char>(b)) << 8U) |
+            (static_cast<std::uint32_t>(static_cast<unsigned char>(c)) << 16U) |
+            (static_cast<std::uint32_t>(static_cast<unsigned char>(d)) << 24U);
+    }
+    constexpr std::uint32_t kSerializationID = FourCC('R', 'I', 'P', '7');
+    constexpr std::uint32_t kStateRecordType = FourCC('R', 'I', 'P', 'S');
     constexpr std::uint32_t kStateRecordVersion = 1;
 
     void SaveCallback(SKSE::SerializationInterface* serialization)
