@@ -1,43 +1,21 @@
 Scriptname RIP16_PlayerController extends Quest
 
-; Player-only registration coordinator. Attach to Resurrect_Quest and link
-; PlayerRefAlias to a single alias filled by Game.GetPlayer().
-; The native plugin owns incoming damage, ragdoll, external scene ownership,
-; recovery timing and the actual recovery transition.
+; Player-only registration coordinator. Attach to Resurrect_Quest.
+; The native plugin owns all actor resolution, incoming damage interception,
+; ragdoll, external scene ownership, recovery timing and recovery transition.
+; It accepts only Game.GetPlayer() when the player's ActorBase.GetSex() == 1.
 
 RIP16_Settings Property Settings Auto
-ReferenceAlias Property PlayerRefAlias Auto
-
-Bool _bridgeReady = False
-
-Bool Function IsPlayerReceiver()
-    Actor player = Game.GetPlayer()
-    If player == None || PlayerRefAlias == None
-        Return False
-    EndIf
-    If PlayerRefAlias.GetActorReference() != player
-        Return False
-    EndIf
-    ActorBase playerBase = player.GetActorBase()
-    If playerBase == None
-        Return False
-    EndIf
-    Return playerBase.GetSex() == 1
-EndFunction
 
 Function ValidateAndNotifyNative()
-    _bridgeReady = False
-    If !IsPlayerReceiver()
-        Debug.Trace("[RIP17] PlayerRef alias validation failed; native protection remains inactive.")
-        Return
-    EndIf
+    ; Native code resolves the one and only player receiver and checks sex.
+    ; No NPC/follower reference or arbitrary actor is accepted from Papyrus.
     RIP17_NativeBridge.NotifyPlayerLoad()
-    _bridgeReady = True
     If Settings != None
         Settings.PushAllToNative()
     EndIf
     If Settings != None && Settings.bDebugLogging
-        Debug.Trace("[RIP17] PlayerRef alias validated as the female player. Native bridge notified.")
+        Debug.Trace("[RIP17] Native bridge asked to validate the female player receiver.")
     EndIf
 EndFunction
 
