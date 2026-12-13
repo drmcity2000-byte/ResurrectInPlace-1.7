@@ -14,6 +14,7 @@ Int Property STATE_UNKNOWN = 5 AutoReadOnly
 
 Bool _recoveryRequested = False
 Bool _bridgeReady = False
+Int _nativeState = 5
 
 Function StartPolling(Float afDelay = 1.0)
     If afDelay < 0.25
@@ -45,19 +46,19 @@ Event OnPlayerLoadGame()
 EndEvent
 
 Event OnUpdate()
-    Int state = STATE_UNKNOWN
+    _nativeState = STATE_UNKNOWN
     If !_bridgeReady || Settings == None || !Settings.bModEnabled
         _recoveryRequested = False
         StartPolling(1.0)
         Return
     EndIf
 
-    state = RIP17_NativeBridge.GetPlayerState()
-    If state < STATE_NORMAL || state > STATE_UNKNOWN
-        state = STATE_UNKNOWN
+    _nativeState = RIP17_NativeBridge.GetPlayerState()
+    If _nativeState < STATE_NORMAL || _nativeState > STATE_UNKNOWN
+        _nativeState = STATE_UNKNOWN
     EndIf
 
-    If state == STATE_DOWNED || state == STATE_EXTERNAL_SCENE
+    If _nativeState == STATE_DOWNED || _nativeState == STATE_EXTERNAL_SCENE
         If Settings.bEnableRecovery && Settings.bAutomaticGetUp && !_recoveryRequested
             ; Native code waits for the configured delay and for any detected
             ; external scene/killmove ownership to be released.
@@ -70,7 +71,7 @@ Event OnUpdate()
             EndIf
         EndIf
         StartPolling(0.25)
-    ElseIf state == STATE_RECOVERY_PENDING || state == STATE_RECOVERING
+    ElseIf _nativeState == STATE_RECOVERY_PENDING || _nativeState == STATE_RECOVERING
         StartPolling(0.25)
     Else
         _recoveryRequested = False
@@ -78,6 +79,6 @@ Event OnUpdate()
     EndIf
 
     If Settings.bDebugLogging
-        Debug.Trace("[RIP17] native state=" + state + " recoveryRequested=" + _recoveryRequested)
+        Debug.Trace("[RIP17] native state=" + _nativeState + " recoveryRequested=" + _recoveryRequested)
     EndIf
 EndEvent
