@@ -354,15 +354,6 @@ namespace RIP
         EnterDowned(player, true);
     }
 
-    void BeginDownedFromHealthBoundary()
-    {
-        if (!g_hooksReady || !g_playerValidated) {
-            return;
-        }
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        EnterDowned(player, true);
-    }
-
     void NotifyPlayerLoad()
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
