@@ -1,11 +1,12 @@
-Scriptname RIP16_PlayerController extends ReferenceAlias
+Scriptname RIP16_PlayerController extends Quest
 
-; Player-only state coordinator. Attach this script to an alias filled by PlayerRef.
+; Player-only state coordinator. Attach to the RIP quest; link PlayerRefAlias to the sole PlayerRef alias.
 ; It deliberately does not call Resurrect(), SetUnconscious(), PushActorAway(),
 ; SetPlayerAIDriven(), or manipulate scene/camera state.
 ; The native bridge owns damage interception, ragdoll transitions and safe get-up.
 
 RIP16_Settings Property Settings Auto
+ReferenceAlias Property PlayerRefAlias Auto
 
 Int Property STATE_NORMAL = 0 AutoReadOnly
 Int Property STATE_DOWNED = 1 AutoReadOnly
@@ -20,6 +21,23 @@ Bool _ragdollSettled = False
 Bool _recoveryDelayElapsed = False
 Bool _recoveryRequested = False
 Bool _resumeSuppressed = False
+
+
+Bool Function IsPlayerReceiver()
+    Actor player = Game.GetPlayer()
+    If player == None || PlayerRefAlias == None
+        Return False
+    EndIf
+    Actor aliasActor = PlayerRefAlias.GetActorReference()
+    If aliasActor != player
+        Return False
+    EndIf
+    ActorBase playerBase = player.GetActorBase()
+    If playerBase == None
+        Return False
+    EndIf
+    Return playerBase.GetSex() == 1
+EndFunction
 
 Event OnInit()
     RegisterForModEvent("RIP17_PlayerDowned", "OnRIP17PlayerDowned")
@@ -75,6 +93,9 @@ Event OnRIP17StateSync(String asEventName, String asStringArg, Float afNumArg, F
 EndEvent
 
 Event OnRIP17PlayerDowned(String asEventName, String asStringArg, Float afNumArg, Form akSender)
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     If Settings == None || !Settings.bModEnabled
         Return
     EndIf
@@ -96,6 +117,9 @@ Event OnRIP17PlayerDowned(String asEventName, String asStringArg, Float afNumArg
 EndEvent
 
 Event OnRIP17DownedPoseSettled(String asEventName, String asStringArg, Float afNumArg, Form akSender)
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     If _ragdollSettled
         Return
     EndIf
@@ -113,6 +137,9 @@ Event OnRIP17DownedPoseSettled(String asEventName, String asStringArg, Float afN
 EndEvent
 
 Event OnRIP17ExternalSceneStart(String asEventName, String asStringArg, Float afNumArg, Form akSender)
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     If Settings == None || !Settings.bEnableCompatibilityEvents || !Settings.bRespectExternalScenes || !Settings.bPauseRecoveryForExternalScenes
         Return
     EndIf
@@ -126,6 +153,9 @@ Event OnRIP17ExternalSceneStart(String asEventName, String asStringArg, Float af
 EndEvent
 
 Event OnRIP17ExternalSceneEnd(String asEventName, String asStringArg, Float afNumArg, Form akSender)
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     If Settings == None
         Return
     EndIf
@@ -154,6 +184,9 @@ Event OnUpdate()
 EndEvent
 
 Function RequestSafeRecovery()
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     If _recoveryRequested || _resumeSuppressed || !_ragdollSettled || _externalSceneActive
         Return
     EndIf
@@ -172,10 +205,16 @@ Function RequestSafeRecovery()
 EndFunction
 
 Event OnRIP17RecoveryGranted(String asEventName, String asStringArg, Float afNumArg, Form akSender)
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     _state = STATE_RECOVERING
 EndEvent
 
 Event OnRIP17RecoveryDeferred(String asEventName, String asStringArg, Float afNumArg, Form akSender)
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     _recoveryRequested = False
     If _externalSceneActive
         _state = STATE_EXTERNAL_SCENE
@@ -188,6 +227,9 @@ Event OnRIP17RecoveryDeferred(String asEventName, String asStringArg, Float afNu
 EndEvent
 
 Event OnRIP17RecoveryComplete(String asEventName, String asStringArg, Float afNumArg, Form akSender)
+    If !IsPlayerReceiver()
+        Return
+    EndIf
     _state = STATE_NORMAL
     _externalSceneActive = False
     _ragdollSettled = False
