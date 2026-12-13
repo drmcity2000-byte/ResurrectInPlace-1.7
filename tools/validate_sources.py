@@ -10,7 +10,7 @@ FILES = {
     "RIP16_Settings.psc": "Quest",
     "RIP16_MCM.psc": "SKI_ConfigBase",
     "RIP16_PlayerController.psc": "Quest",
-    "RIP17_NativeBridge.psc": "Quest",
+    "RIP17_NativeBridge.psc": None,
 }
 errors = []
 sources = {}
@@ -29,14 +29,17 @@ for name, parent in FILES.items():
     code = code_only(full)
     sources[name] = code
 
-    if not re.search(
-        r"(?im)^\s*Scriptname\s+" + re.escape(name[:-4]) +
-        r"\s+extends\s+" + re.escape(parent) + r"\b",
-        code,
-    ):
-        errors.append(f"{name}: expected Scriptname and parent class not found")
+    if parent is not None:
+        script_pattern = (
+            r"(?im)^\\s*Scriptname\\s+" + re.escape(name[:-4]) +
+            r"\\s+extends\\s+" + re.escape(parent) + r"\\b"
+        )
+    else:
+        script_pattern = r"(?im)^\\s*Scriptname\\s+" + re.escape(name[:-4]) + r"(?:\\s+Hidden)?\\s*$"
+    if not re.search(script_pattern, code):
+        errors.append(f"{name}: expected Scriptname declaration not found")
 
-    if not code.rstrip().endswith(("EndEvent", "EndFunction")):
+    if not code.rstrip().endswith(("EndEvent", "EndFunction", "Native")):
         errors.append(f"{name}: unexpected file ending")
 
 # Guard against accidentally reintroducing the unsafe 1.5 workarounds in any
