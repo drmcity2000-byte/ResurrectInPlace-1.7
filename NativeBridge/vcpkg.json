@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg/master/scripts/vcpkg.schema.json",
+  "name": "resurrect-in-place",
+  "version-string": "1.7.0",
+  "description": "Resurrect in Place native SKSE bridge for Skyrim SE 1.5.97.",
+  "dependencies": [
+    "commonlibsse-ng-flatrim"
+  ]
+}
