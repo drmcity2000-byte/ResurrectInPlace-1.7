@@ -29,23 +29,19 @@ for name, parent in FILES.items():
     code = code_only(full)
     sources[name] = code
 
-    if parent is not None:
-        script_pattern = (
-            r"(?im)^\\s*Scriptname\\s+" + re.escape(name[:-4]) +
-            r"\\s+extends\\s+" + re.escape(parent) + r"\\b"
-        )
-    else:
-        script_pattern = r"(?im)^\\s*Scriptname\\s+" + re.escape(name[:-4]) + r"(?:\\s+Hidden)?\\s*$"
+    script_pattern = (
+        r"(?im)^\s*Scriptname\s+" + re.escape(name[:-4]) +
+        (r"\s+extends\s+" + re.escape(parent) + r"\b" if parent else r"(?:\s+Hidden)?\s*$")
+    )
     if not re.search(script_pattern, code):
         errors.append(f"{name}: expected Scriptname declaration not found")
 
     if not code.rstrip().endswith(("EndEvent", "EndFunction", "Native")):
         errors.append(f"{name}: unexpected file ending")
 
-# Guard against accidentally reintroducing the unsafe 1.5 workarounds in any
-# active RIP Papyrus script. Source comments are intentionally excluded.
+# Guard against reintroducing dangerous 1.5 workarounds into active code.
 all_code = "\n".join(sources.values())
-forbidden_calls = [
+for pattern in [
     r"\bSetUnconscious\s*\(",
     r"\bSetPlayerAIDriven\s*\(",
     r"\bPushActorAway\s*\(",
@@ -54,8 +50,7 @@ forbidden_calls = [
     r"\bResurrect\s*\(",
     r"\bSetEssential\s*\(",
     r"\bSetProtected\s*\(",
-]
-for pattern in forbidden_calls:
+]:
     if re.search(pattern, all_code, re.IGNORECASE):
         errors.append(f"unsafe legacy/global workaround present: {pattern}")
 
@@ -63,34 +58,21 @@ if "RIP16_PlayerController.psc" in sources:
     player = sources["RIP16_PlayerController.psc"]
     if re.search(r"(?im)^\s*Event\s+OnDying\b", player):
         errors.append("OnDying must not be used as the lethal-prevention mechanism")
-
-    registered = re.findall(
-        r'RegisterForModEvent\s*\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)',
-        player,
-        re.IGNORECASE,
-    )
-    for event_name, handler_name in registered:
-        if not re.search(
-            r"(?im)^\s*Event\s+" + re.escape(handler_name) + r"\s*\(",
-            player,
-        ):
-            errors.append(f"registered event {event_name} has no handler {handler_name}")
-
     for required in [
-        "RIP17_ExternalSceneStart",
-        "RIP17_ExternalSceneEnd",
-        "RIP17_DownedPoseSettled",
-        "RIP17_RequestSafeRecovery",
+        "PlayerRefAlias.GetActorReference()",
+        "playerBase.GetSex() == 1",
+        "RIP17_NativeBridge.NotifyPlayerLoad()",
     ]:
         if required not in player:
-            errors.append(f"player controller missing required event contract: {required}")
+            errors.append(f"player controller missing required receiver/bridge check: {required}")
+    for forbidden in ["RegisterForModEvent(", "RegisterForSingleUpdate("]:
+        if forbidden.lower() in player.lower():
+            errors.append(f"controller must not depend on Form event/timer hooks: {forbidden}")
 
 if "RIP17_NativeBridge.psc" in sources:
     bridge = sources["RIP17_NativeBridge.psc"]
     for token in [
-        "GetPlayerState() Global Native",
-        "IsSafeRecoveryReady() Global Native",
-        "RequestSafeRecovery() Global Native",
+        "SetSetting(String asKey, Float afValue) Global Native",
         "NotifyPlayerLoad() Global Native",
     ]:
         if token not in bridge:
@@ -104,13 +86,11 @@ if "RIP16_Settings.psc" in sources:
         "SaveCurrentAsCustom",
         "LoadCustomProfile",
         "iProfileSchemaVersion",
-        "cCustomProfileValid",
+        "bCustomProfileValid",
+        "RIP17_NativeBridge.SetSetting(asKey, afValue)",
     ]:
         if token not in settings:
-            # The flag is named bCustomProfileValid in the actual Papyrus file.
-            if token == "cCustomProfileValid" and "bCustomProfileValid" in settings:
-                continue
-            errors.append(f"missing profile contract: {token}")
+            errors.append(f"missing settings/profile contract: {token}")
 
     for token in [
         "fRecoveryDelaySeconds = 5.0",
