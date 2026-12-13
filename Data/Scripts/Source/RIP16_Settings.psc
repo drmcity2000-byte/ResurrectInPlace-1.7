@@ -92,12 +92,7 @@ Float Function BoolAsFloat(Bool abValue)
 EndFunction
 
 Function PushSetting(String asKey, Float afValue)
-    Int handle = ModEvent.Create("RIP17_SettingChanged")
-    If handle
-        ModEvent.PushString(handle, asKey)
-        ModEvent.PushFloat(handle, afValue)
-        ModEvent.Send(handle)
-    EndIf
+    RIP17_NativeBridge.SetSetting(asKey, afValue)
 EndFunction
 
 Function PushAllToNative()
