@@ -15,16 +15,8 @@ namespace
         RE::ActorValue,
         float);
 
-    using KillImplFunction = void (*)(
-        RE::Actor*,
-        RE::Actor*,
-        float,
-        bool,
-        bool);
-
     std::atomic_bool g_installed{ false };
     HealthModifierFunction g_originalHealthModifier = nullptr;
-    KillImplFunction g_originalKillImpl = nullptr;
 
     void HealthModifierThunk(
         RE::ActorValueOwner* owner,
@@ -55,22 +47,6 @@ namespace
 
         g_originalHealthModifier(owner, modifier, actorValue, delta);
     }
-
-    void KillImplThunk(
-        RE::Actor* target,
-        RE::Actor* attacker,
-        float damage,
-        bool sendEvent,
-        bool ragdollInstant)
-    {
-        if (!g_originalKillImpl) {
-            return;
-        }
-        if (RIP::FilterPlayerKill(target, attacker, damage)) {
-            return;
-        }
-        g_originalKillImpl(target, attacker, damage, sendEvent, ragdollInstant);
-    }
 }
 
 namespace RIP::DamageHook
@@ -83,47 +59,35 @@ namespace RIP::DamageHook
 
         // CommonLib's PlayerCharacter vtable group 5 is the ActorValueOwner
         // subobject. Slot 0x06 is the modifier-based Health write.
+        // No KillImpl hook is installed until its 1.5.97 ABI is independently
+        // verified; restoring Health after an already-lethal write is too late.
         REL::Relocation<std::uintptr_t> actorValueOwnerVtable{ RE::VTABLE_PlayerCharacter[5] };
-        REL::Relocation<std::uintptr_t> playerVtable{ RE::VTABLE_PlayerCharacter[0] };
+        const auto slotAddress = actorValueOwnerVtable.address() + sizeof(std::uintptr_t) * 0x06;
+        const auto originalAddress = *reinterpret_cast<const std::uintptr_t*>(slotAddress);
 
-        const auto avSlotAddress = actorValueOwnerVtable.address() + sizeof(std::uintptr_t) * 0x06;
-        const auto killSlotAddress = playerVtable.address() + sizeof(std::uintptr_t) * 0x10E;
-        const auto originalAV = *reinterpret_cast<const std::uintptr_t*>(avSlotAddress);
-        const auto originalKill = *reinterpret_cast<const std::uintptr_t*>(killSlotAddress);
+        if (originalAddress == 0) {
+            SKSE::log::critical("RIP 1.7 Health modifier hook refused: original PlayerCharacter vtable entry is null.");
+            return false;
+        }
 
-        if (originalAV == 0 || originalKill == 0) {
+        const auto original = reinterpret_cast<HealthModifierFunction>(originalAddress);
+        const auto replaced = actorValueOwnerVtable.write_vfunc(0x06, HealthModifierThunk);
+        if (replaced != originalAddress) {
+            // If another plugin changed the entry concurrently, restore the
+            // exact value observed before our write and fail closed.
+            actorValueOwnerVtable.write_vfunc(0x06, original);
             SKSE::log::critical(
-                "RIP 1.7 hooks refused: invalid original vtable entry (ActorValueOwner=0x{:X}, KillImpl=0x{:X}).",
-                originalAV,
-                originalKill);
+                "RIP 1.7 Health modifier hook refused: vtable changed during installation (before=0x{:X}, observed=0x{:X}).",
+                originalAddress,
+                replaced);
             return false;
         }
 
-        g_originalHealthModifier = reinterpret_cast<HealthModifierFunction>(originalAV);
-        g_originalKillImpl = reinterpret_cast<KillImplFunction>(originalKill);
-
-        const auto replacedAV = actorValueOwnerVtable.write_vfunc(0x06, HealthModifierThunk);
-        if (replacedAV != originalAV) {
-            SKSE::log::critical("RIP 1.7 Health modifier vtable entry changed during installation; hook refused.");
-            g_originalHealthModifier = nullptr;
-            g_originalKillImpl = nullptr;
-            return false;
-        }
-
-        const auto replacedKill = playerVtable.write_vfunc(0x10E, KillImplThunk);
-        if (replacedKill != originalKill) {
-            // Roll back the first hook rather than leave a partially installed bridge.
-            actorValueOwnerVtable.write_vfunc(0x06, originalAV);
-            g_originalHealthModifier = nullptr;
-            g_originalKillImpl = nullptr;
-            SKSE::log::critical("RIP 1.7 KillImpl vtable entry changed during installation; Health hook rolled back.");
-            return false;
-        }
-
+        g_originalHealthModifier = original;
         g_installed.store(true, std::memory_order_release);
         RIP::SetHooksReady(true);
         SKSE::log::info(
-            "RIP 1.7 hooks installed for Skyrim SE 1.5.97: Player ActorValueOwner vfunc 0x06 and Player KillImpl vfunc 0x10E.");
+            "RIP 1.7 pre-mutation candidate installed: PlayerCharacter ActorValueOwner vfunc 0x06. Other damage paths remain unverified.");
         return true;
     }
 

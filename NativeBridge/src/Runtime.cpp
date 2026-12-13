@@ -108,10 +108,9 @@ namespace
 
         // This uses the engine's actor life/knock state directly. It does not
         // issue console toggles, SetUnconscious, PlayerAIDriven or physics pushes.
-        player->SetLifeState(RE::ACTOR_LIFE_STATE::kUnconcious);
         if (auto* state = player->AsActorState()) {
             state->actorState1.knockState = RE::KNOCK_STATE_ENUM::kDown;
-            state->actorState1.sitSleepState = RE::SIT_SLEEP_STATE::kIsSleeping;
+            state->actorState1.sitSleepState = RE::SIT_SLEEP_STATE::kNormal;
         }
         player->PotentiallyFixRagdollState();
     }
@@ -295,54 +294,6 @@ namespace RIP
 
         delta = health > floor ? floor - health : 0.0F;
         enterDowned = true;
-        return true;
-    }
-
-    bool FilterPlayerKill(RE::Actor* target, RE::Actor*, float)
-    {
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!g_hooksReady || !g_playerValidated ||
-            !target || !player || target != player || !IsFemalePlayer(player)) {
-            return false;
-        }
-
-        const auto config = GetConfig();
-        if (!config.enabled ||
-            (config.skipWerewolfAndVampireLord && IsExcludedRace(player)) ||
-            IsExternalOwnerPresent(player, config)) {
-            return false;
-        }
-
-        {
-            std::scoped_lock lock(g_stateMutex);
-            if (g_state == PlayerState::kDowned ||
-                g_state == PlayerState::kRecoveryPending ||
-                g_state == PlayerState::kRecovering) {
-                return true;
-            }
-        }
-
-        if (!config.preventLethalDamage &&
-            !(config.ragdollMode == 1 && config.enableRagdoll)) {
-            return false;
-        }
-
-        // KillImpl is a secondary guard for script-driven kills. Some such
-        // paths may already have set Health to zero before this function; the
-        // normal no-zero guarantee is provided by the modifier hook above.
-        auto* owner = player->AsActorValueOwner();
-        if (owner) {
-            const float health = owner->GetActorValue(RE::ActorValue::kHealth);
-            if (std::isfinite(health) && health < 1.0F) {
-                owner->RestoreActorValue(
-                    RE::ACTOR_VALUE_MODIFIER::kDamage,
-                    RE::ActorValue::kHealth,
-                    1.0F - health);
-                SKSE::log::warn("KillImpl fallback repaired Health after a bypass path; this path is not a pre-zero guarantee.");
-            }
-        }
-
-        EnterDowned(player, true);
         return true;
     }
 

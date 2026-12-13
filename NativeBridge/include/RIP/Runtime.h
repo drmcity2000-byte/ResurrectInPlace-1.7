@@ -17,9 +17,9 @@ namespace RIP
         kUnknown = 5
     };
 
-    // Return true when the native bridge owns the player Health write and has
-    // replaced the incoming delta. enterDowned is set only for the first hit
-    // which crosses the configured rescue boundary.
+    // Intercepts only the PlayerCharacter ActorValueOwner modifier-based
+    // Health damage write. Coverage of every Skyrim damage/kill path is not
+    // assumed until verified against the 1.5.97 executable in-game.
     bool FilterPlayerHealthWrite(
         RE::ActorValueOwner* owner,
         RE::ACTOR_VALUE_MODIFIER modifier,
@@ -27,8 +27,6 @@ namespace RIP
         float& delta,
         bool& enterDowned);
 
-    // Return true when the final KillImpl call must be suppressed.
-    bool FilterPlayerKill(RE::Actor* target, RE::Actor* attacker, float damage);
     void BeginDownedFromHealthBoundary();
 
     void SetSetting(std::string key, float value);
