@@ -61,9 +61,6 @@ jobs:
           cp Data/Scripts/*.pex build/closure-data/Scripts/
           "$PEX_TOOL" compile BuildDependencies/Engine --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
           "$PEX_TOOL" compile BuildDependencies/SkyUI --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
-          for name in Quest Alias ReferenceAlias; do
-            "$PEX_TOOL" compile "build-deps/skse64/scripts/vanilla/$name.psc" --flags BuildDependencies/TESV_Papyrus_Flags.flg --import "$IMPORTS" --out build/closure-data/Scripts --user "RIP17 Closure" --computer "GitHub Actions"
-          done
 
       - name: Verify script dependency closure
         shell: bash
