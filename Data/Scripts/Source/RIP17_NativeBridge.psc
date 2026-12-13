@@ -1,4 +1,4 @@
-Scriptname RIP17_NativeBridge Hidden
+Scriptname RIP17_NativeBridge extends Quest Hidden
 
 ; Papyrus ABI for the RIP 1.7 SKSE plugin.
 ; These globals are implemented by ResurrectInPlace.dll.
