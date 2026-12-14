@@ -2,6 +2,7 @@
 #include "RIP/Runtime.h"
 
 #include <RE/Skyrim.h>
+#include <RE/N/NativeFunction.h>
 #include <SKSE/SKSE.h>
 
 #include <string>
