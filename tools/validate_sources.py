@@ -56,6 +56,21 @@ for pattern in [
 
 if "RIP16_PlayerController.psc" in sources:
     player = sources["RIP16_PlayerController.psc"]
+    if re.search(r"(?i)\bGetSex\s*\(", player):
+        errors.append("RIP receiver must not be restricted by player sex")
+
+# The native receiver must be the exact PlayerCharacter singleton, never a
+# female-only actor filter. This check is separate from Papyrus-source checks.
+native_runtime_path = ROOT / "NativeBridge" / "src" / "Runtime.cpp"
+if native_runtime_path.is_file():
+    native_runtime = native_runtime_path.read_text(encoding="utf-8-sig")
+    if any(token in native_runtime for token in ["IsFemalePlayer", "GetSex()", "SEX::kFemale"]):
+        errors.append("native receiver contains a sex restriction")
+    if "RE::PlayerCharacter::GetSingleton()" not in native_runtime:
+        errors.append("native receiver must resolve PlayerCharacter singleton")
+else:
+    errors.append(f"missing native runtime source: {native_runtime_path}")
+
     if re.search(r"(?im)^\s*Event\s+OnDying\b", player):
         errors.append("OnDying must not be used as the lethal-prevention mechanism")
     if "RIP17_NativeBridge.NotifyPlayerLoad()" not in player:
