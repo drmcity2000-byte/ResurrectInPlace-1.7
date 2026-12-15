@@ -1,8 +1,8 @@
 Scriptname RIP16_PlayerController extends Quest
 
-; Player-only recovery coordinator. The native bridge resolves only
-; Game.GetPlayer() and verifies ActorBase.GetSex() == 1. No NPC or follower
-; actor can be passed into this script or become a RIP receiver.
+; Player-only recovery coordinator. The native bridge resolves only the exact
+; PlayerCharacter singleton. The receiver is not restricted by sex; NPCs and
+; followers can never become RIP receivers.
 
 RIP16_Settings Property Settings Auto
 Int Property STATE_NORMAL = 0 AutoReadOnly
