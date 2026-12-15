@@ -11,6 +11,13 @@ namespace
 {
     constexpr auto kScriptName = "RIP17_NativeBridge";
 
+    // Keep callback signatures explicit for CommonLibSSE-NG's Papyrus
+    // NativeFunction deduction, including the StaticFunctionTag base.
+    using SetSettingCallback = void (*)(RE::StaticFunctionTag*, std::string, float);
+    using VoidCallback = void (*)(RE::StaticFunctionTag*);
+    using IntCallback = std::int32_t (*)(RE::StaticFunctionTag*);
+    using BoolCallback = bool (*)(RE::StaticFunctionTag*);
+
     void SetSetting(
         RE::StaticFunctionTag*,
         std::string key,
@@ -58,13 +65,13 @@ namespace RIP::Papyrus
             return false;
         }
 
-        vm->RegisterFunction("SetSetting", kScriptName, SetSetting);
-        vm->RegisterFunction("NotifyPlayerLoad", kScriptName, NotifyPlayerLoad);
-        vm->RegisterFunction("GetPlayerState", kScriptName, GetPlayerState);
-        vm->RegisterFunction("IsSafeRecoveryReady", kScriptName, IsSafeRecoveryReady);
-        vm->RegisterFunction("RequestSafeRecovery", kScriptName, RequestSafeRecovery);
-        vm->RegisterFunction("BeginExternalScene", kScriptName, BeginExternalScene);
-        vm->RegisterFunction("EndExternalScene", kScriptName, EndExternalScene);
+        vm->RegisterFunction("SetSetting", kScriptName, static_cast<SetSettingCallback>(&SetSetting));
+        vm->RegisterFunction("NotifyPlayerLoad", kScriptName, static_cast<VoidCallback>(&NotifyPlayerLoad));
+        vm->RegisterFunction("GetPlayerState", kScriptName, static_cast<IntCallback>(&GetPlayerState));
+        vm->RegisterFunction("IsSafeRecoveryReady", kScriptName, static_cast<BoolCallback>(&IsSafeRecoveryReady));
+        vm->RegisterFunction("RequestSafeRecovery", kScriptName, static_cast<BoolCallback>(&RequestSafeRecovery));
+        vm->RegisterFunction("BeginExternalScene", kScriptName, static_cast<VoidCallback>(&BeginExternalScene));
+        vm->RegisterFunction("EndExternalScene", kScriptName, static_cast<VoidCallback>(&EndExternalScene));
 
         SKSE::log::info("Registered RIP17_NativeBridge Papyrus functions.");
         return true;
