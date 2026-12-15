@@ -55,15 +55,6 @@ namespace
         return g_config;
     }
 
-    [[nodiscard]] bool IsFemalePlayer(RE::PlayerCharacter* player)
-    {
-        if (!player) {
-            return false;
-        }
-        const auto* base = player->GetActorBase();
-        return base && base->GetSex() == RE::SEX::kFemale;
-    }
-
     [[nodiscard]] bool IsExcludedRace(RE::PlayerCharacter* player)
     {
         if (!player) {
@@ -117,7 +108,7 @@ namespace
 
     void EnterDowned(RE::PlayerCharacter* player, bool triggerPose)
     {
-        if (!player || !IsFemalePlayer(player)) {
+        if (!player) {
             return;
         }
 
@@ -157,7 +148,7 @@ namespace
 
     void RecoverPlayer(RE::PlayerCharacter* player, const Config& config)
     {
-        if (!player || !IsFemalePlayer(player)) {
+        if (!player) {
             return;
         }
 
@@ -244,7 +235,7 @@ namespace RIP
 
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!g_hooksReady || !g_playerValidated ||
-            !player || owner != player->AsActorValueOwner() || !IsFemalePlayer(player)) {
+            !player || owner != player->AsActorValueOwner()) {
             return false;
         }
 
@@ -309,15 +300,15 @@ namespace RIP
     void NotifyPlayerLoad()
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
-        g_playerValidated = IsFemalePlayer(player);
+        g_playerValidated = player != nullptr;
         if (!g_playerValidated) {
             std::scoped_lock lock(g_stateMutex);
             g_state = PlayerState::kUnknown;
-            SKSE::log::warn("Native bridge receiver rejected: player is not female or singleton is unavailable.");
+            SKSE::log::warn("Native bridge receiver rejected: PlayerCharacter singleton is unavailable.");
             return;
         }
 
-        SKSE::log::info("Native bridge receiver verified: female PlayerCharacter only.");
+        SKSE::log::info("Native bridge receiver verified: PlayerCharacter singleton only; no sex restriction.");
     }
 
     std::int32_t GetPlayerState()
@@ -341,7 +332,7 @@ namespace RIP
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
         const auto config = GetConfig();
-        if (!player || !IsFemalePlayer(player) || !config.enableRecovery || !config.automaticGetUp) {
+        if (!player || !config.enableRecovery || !config.automaticGetUp) {
             return false;
         }
         if (RecoveryBlocked(player, config)) {
@@ -366,7 +357,7 @@ namespace RIP
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
         const auto config = GetConfig();
-        if (!player || !IsFemalePlayer(player) || !config.enabled || !config.enableRecovery || !config.automaticGetUp) {
+        if (!player || !config.enabled || !config.enableRecovery || !config.automaticGetUp) {
             return false;
         }
         if (RecoveryBlocked(player, config)) {
