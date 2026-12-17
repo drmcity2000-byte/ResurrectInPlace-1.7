@@ -20,43 +20,43 @@ namespace
     void Papyrus_SetSetting(RE::StaticFunctionTag* tag, std::string key, float value)
     {
         (void)tag;
-        RIP::Papyrus_SetSetting(std::move(key), value);
+        RIP::SetSetting(std::move(key), value);
     }
 
     void Papyrus_NotifyPlayerLoad(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        RIP::Papyrus_NotifyPlayerLoad();
+        RIP::NotifyPlayerLoad();
     }
 
     std::int32_t Papyrus_GetPlayerState(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        return RIP::Papyrus_GetPlayerState();
+        return RIP::GetPlayerState();
     }
 
     bool Papyrus_IsSafeRecoveryReady(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        return RIP::Papyrus_IsSafeRecoveryReady();
+        return RIP::IsSafeRecoveryReady();
     }
 
     bool Papyrus_RequestSafeRecovery(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        return RIP::Papyrus_RequestSafeRecovery();
+        return RIP::RequestSafeRecovery();
     }
 
     void Papyrus_BeginExternalScene(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        RIP::Papyrus_BeginExternalScene();
+        RIP::BeginExternalScene();
     }
 
     void Papyrus_EndExternalScene(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        RIP::Papyrus_EndExternalScene();
+        RIP::EndExternalScene();
     }
 }
 

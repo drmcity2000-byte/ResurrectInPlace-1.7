@@ -95,6 +95,13 @@ native_papyrus_path = ROOT / "NativeBridge" / "src" / "Papyrus.cpp"
 if native_papyrus_path.is_file():
     native_papyrus = native_papyrus_path.read_text(encoding="utf-8-sig")
     for token in [
+        "RIP::SetSetting(std::move(key), value)",
+        "RIP::NotifyPlayerLoad()",
+        "RIP::GetPlayerState()",
+        "RIP::IsSafeRecoveryReady()",
+        "RIP::RequestSafeRecovery()",
+        "RIP::BeginExternalScene()",
+        "RIP::EndExternalScene()",
         "RE::NativeFunction<void(RE::StaticFunctionTag*, std::string, float)>",
         "RE::NativeFunction<void(RE::StaticFunctionTag*)>",
         "RE::NativeFunction<std::int32_t(RE::StaticFunctionTag*)>",
