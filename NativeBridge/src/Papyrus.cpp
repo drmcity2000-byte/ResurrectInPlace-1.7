@@ -17,46 +17,46 @@ namespace
     using IntNative = RE::NativeFunction<std::int32_t(RE::StaticFunctionTag*)>;
     using BoolNative = RE::NativeFunction<bool(RE::StaticFunctionTag*)>;
 
-    void SetSetting(RE::StaticFunctionTag* tag, std::string key, float value)
+    void Papyrus_SetSetting(RE::StaticFunctionTag* tag, std::string key, float value)
     {
         (void)tag;
-        RIP::SetSetting(std::move(key), value);
+        RIP::Papyrus_SetSetting(std::move(key), value);
     }
 
-    void NotifyPlayerLoad(RE::StaticFunctionTag* tag)
+    void Papyrus_NotifyPlayerLoad(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        RIP::NotifyPlayerLoad();
+        RIP::Papyrus_NotifyPlayerLoad();
     }
 
-    std::int32_t GetPlayerState(RE::StaticFunctionTag* tag)
+    std::int32_t Papyrus_GetPlayerState(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        return RIP::GetPlayerState();
+        return RIP::Papyrus_GetPlayerState();
     }
 
-    bool IsSafeRecoveryReady(RE::StaticFunctionTag* tag)
+    bool Papyrus_IsSafeRecoveryReady(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        return RIP::IsSafeRecoveryReady();
+        return RIP::Papyrus_IsSafeRecoveryReady();
     }
 
-    bool RequestSafeRecovery(RE::StaticFunctionTag* tag)
+    bool Papyrus_RequestSafeRecovery(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        return RIP::RequestSafeRecovery();
+        return RIP::Papyrus_RequestSafeRecovery();
     }
 
-    void BeginExternalScene(RE::StaticFunctionTag* tag)
+    void Papyrus_BeginExternalScene(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        RIP::BeginExternalScene();
+        RIP::Papyrus_BeginExternalScene();
     }
 
-    void EndExternalScene(RE::StaticFunctionTag* tag)
+    void Papyrus_EndExternalScene(RE::StaticFunctionTag* tag)
     {
         (void)tag;
-        RIP::EndExternalScene();
+        RIP::Papyrus_EndExternalScene();
     }
 }
 
@@ -70,25 +70,25 @@ namespace RIP::Papyrus
 
         // Instantiate the exact CommonLib native wrapper types explicitly.
         // This avoids deduction of an incomplete NativeFunction signature.
-        if (!vm->BindNativeMethod(new SetSettingNative("SetSetting", kScriptName, &SetSetting))) {
+        if (!vm->BindNativeMethod(new SetSettingNative("SetSetting", kScriptName, &Papyrus_SetSetting))) {
             return false;
         }
-        if (!vm->BindNativeMethod(new VoidNative("NotifyPlayerLoad", kScriptName, &NotifyPlayerLoad))) {
+        if (!vm->BindNativeMethod(new VoidNative("NotifyPlayerLoad", kScriptName, &Papyrus_NotifyPlayerLoad))) {
             return false;
         }
-        if (!vm->BindNativeMethod(new IntNative("GetPlayerState", kScriptName, &GetPlayerState))) {
+        if (!vm->BindNativeMethod(new IntNative("GetPlayerState", kScriptName, &Papyrus_GetPlayerState))) {
             return false;
         }
-        if (!vm->BindNativeMethod(new BoolNative("IsSafeRecoveryReady", kScriptName, &IsSafeRecoveryReady))) {
+        if (!vm->BindNativeMethod(new BoolNative("IsSafeRecoveryReady", kScriptName, &Papyrus_IsSafeRecoveryReady))) {
             return false;
         }
-        if (!vm->BindNativeMethod(new BoolNative("RequestSafeRecovery", kScriptName, &RequestSafeRecovery))) {
+        if (!vm->BindNativeMethod(new BoolNative("RequestSafeRecovery", kScriptName, &Papyrus_RequestSafeRecovery))) {
             return false;
         }
-        if (!vm->BindNativeMethod(new VoidNative("BeginExternalScene", kScriptName, &BeginExternalScene))) {
+        if (!vm->BindNativeMethod(new VoidNative("BeginExternalScene", kScriptName, &Papyrus_BeginExternalScene))) {
             return false;
         }
-        if (!vm->BindNativeMethod(new VoidNative("EndExternalScene", kScriptName, &EndExternalScene))) {
+        if (!vm->BindNativeMethod(new VoidNative("EndExternalScene", kScriptName, &Papyrus_EndExternalScene))) {
             return false;
         }
 

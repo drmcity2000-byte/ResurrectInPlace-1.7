@@ -100,6 +100,13 @@ if native_papyrus_path.is_file():
         "RE::NativeFunction<std::int32_t(RE::StaticFunctionTag*)>",
         "RE::NativeFunction<bool(RE::StaticFunctionTag*)>",
         "vm->BindNativeMethod(new SetSettingNative",
+        "&Papyrus_SetSetting",
+        "&Papyrus_NotifyPlayerLoad",
+        "&Papyrus_GetPlayerState",
+        "&Papyrus_IsSafeRecoveryReady",
+        "&Papyrus_RequestSafeRecovery",
+        "&Papyrus_BeginExternalScene",
+        "&Papyrus_EndExternalScene",
     ]:
         if token not in native_papyrus:
             errors.append(f"explicit Papyrus native wrapper missing: {token}")
