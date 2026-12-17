@@ -6,53 +6,54 @@
 #include <SKSE/SKSE.h>
 
 #include <string>
+#include <utility>
 
 namespace
 {
     constexpr auto kScriptName = "RIP17_NativeBridge";
 
-    // Keep callback signatures explicit for CommonLibSSE-NG's Papyrus
-    // NativeFunction deduction, including the StaticFunctionTag base.
-    using SetSettingCallback = void (*)(RE::StaticFunctionTag*, std::string, float);
-    using VoidCallback = void (*)(RE::StaticFunctionTag*);
-    using IntCallback = std::int32_t (*)(RE::StaticFunctionTag*);
-    using BoolCallback = bool (*)(RE::StaticFunctionTag*);
-
-    void SetSetting(
-        RE::StaticFunctionTag*,
-        std::string key,
-        float value)
+    // CommonLib's NativeFunction deduction guide uses the leading
+    // StaticFunctionTag* as the Papyrus static-call base. Keep the callback
+    // functions uncast so the library deduces that base from the real pointer.
+    void SetSetting(RE::StaticFunctionTag* tag, std::string key, float value)
     {
+        (void)tag;
         RIP::SetSetting(std::move(key), value);
     }
 
-    void NotifyPlayerLoad(RE::StaticFunctionTag*)
+    void NotifyPlayerLoad(RE::StaticFunctionTag* tag)
     {
+        (void)tag;
         RIP::NotifyPlayerLoad();
     }
 
-    std::int32_t GetPlayerState(RE::StaticFunctionTag*)
+    std::int32_t GetPlayerState(RE::StaticFunctionTag* tag)
     {
+        (void)tag;
         return RIP::GetPlayerState();
     }
 
-    bool IsSafeRecoveryReady(RE::StaticFunctionTag*)
+    bool IsSafeRecoveryReady(RE::StaticFunctionTag* tag)
     {
+        (void)tag;
         return RIP::IsSafeRecoveryReady();
     }
 
-    bool RequestSafeRecovery(RE::StaticFunctionTag*)
+    bool RequestSafeRecovery(RE::StaticFunctionTag* tag)
     {
+        (void)tag;
         return RIP::RequestSafeRecovery();
     }
 
-    void BeginExternalScene(RE::StaticFunctionTag*)
+    void BeginExternalScene(RE::StaticFunctionTag* tag)
     {
+        (void)tag;
         RIP::BeginExternalScene();
     }
 
-    void EndExternalScene(RE::StaticFunctionTag*)
+    void EndExternalScene(RE::StaticFunctionTag* tag)
     {
+        (void)tag;
         RIP::EndExternalScene();
     }
 }
@@ -65,13 +66,13 @@ namespace RIP::Papyrus
             return false;
         }
 
-        vm->RegisterFunction("SetSetting", kScriptName, static_cast<SetSettingCallback>(&SetSetting));
-        vm->RegisterFunction("NotifyPlayerLoad", kScriptName, static_cast<VoidCallback>(&NotifyPlayerLoad));
-        vm->RegisterFunction("GetPlayerState", kScriptName, static_cast<IntCallback>(&GetPlayerState));
-        vm->RegisterFunction("IsSafeRecoveryReady", kScriptName, static_cast<BoolCallback>(&IsSafeRecoveryReady));
-        vm->RegisterFunction("RequestSafeRecovery", kScriptName, static_cast<BoolCallback>(&RequestSafeRecovery));
-        vm->RegisterFunction("BeginExternalScene", kScriptName, static_cast<VoidCallback>(&BeginExternalScene));
-        vm->RegisterFunction("EndExternalScene", kScriptName, static_cast<VoidCallback>(&EndExternalScene));
+        vm->RegisterFunction("SetSetting", kScriptName, &SetSetting);
+        vm->RegisterFunction("NotifyPlayerLoad", kScriptName, &NotifyPlayerLoad);
+        vm->RegisterFunction("GetPlayerState", kScriptName, &GetPlayerState);
+        vm->RegisterFunction("IsSafeRecoveryReady", kScriptName, &IsSafeRecoveryReady);
+        vm->RegisterFunction("RequestSafeRecovery", kScriptName, &RequestSafeRecovery);
+        vm->RegisterFunction("BeginExternalScene", kScriptName, &BeginExternalScene);
+        vm->RegisterFunction("EndExternalScene", kScriptName, &EndExternalScene);
 
         SKSE::log::info("Registered RIP17_NativeBridge Papyrus functions.");
         return true;
