@@ -246,7 +246,34 @@ namespace RIP
         }
 
         if (IsExternalOwnerPresent(player, config)) {
-            return false;
+            std::scoped_lock lock(g_stateMutex);
+            g_externalSceneSeen = true;
+
+            // When another scene takes ownership after RIP has already
+            // downed the player, keep the player non-lethal without forcing
+            // the external scene to use RIP's recovery flow. Damage may
+            // continue down to 1 Health, but this hook must not pass a lethal
+            // Health write through for an already-downloaded RIP state.
+            const bool ripOwnsDownedState =
+                g_state == PlayerState::kDowned ||
+                g_state == PlayerState::kExternalScene ||
+                g_state == PlayerState::kRecoveryPending ||
+                g_state == PlayerState::kRecovering;
+            if (!ripOwnsDownedState) {
+                return false;
+            }
+
+            const float health = owner->GetActorValue(RE::ActorValue::kHealth);
+            if (!std::isfinite(health)) {
+                return false;
+            }
+            constexpr float kNonLethalFloor = 1.0F;
+            if (health + delta <= kNonLethalFloor) {
+                delta = health > kNonLethalFloor
+                    ? kNonLethalFloor - health
+                    : 0.0F;
+            }
+            return true;
         }
 
         {

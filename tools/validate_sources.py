@@ -68,6 +68,8 @@ if native_runtime_path.is_file():
         errors.append("native receiver contains a sex restriction")
     if "RE::PlayerCharacter::GetSingleton()" not in native_runtime:
         errors.append("native receiver must resolve PlayerCharacter singleton")
+    if "g_externalSceneSeen = true;" not in native_runtime or "kNonLethalFloor = 1.0F" not in native_runtime:
+        errors.append("external-scene ownership must not pass lethal Health writes through while RIP already owns a downed state")
 else:
     errors.append(f"missing native runtime source: {native_runtime_path}")
 
