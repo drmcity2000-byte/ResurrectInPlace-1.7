@@ -18,7 +18,7 @@ namespace
         bool skipWerewolfAndVampireLord{ true };
         bool restoreHealthAfterRecovery{ true };
         float recoveryHealthPercent{ 100.0F };
-        std::int32_t ragdollMode{ 0 };
+        std::int32_t ragdollMode{ 1 };
         float killmoveThresholdPercent{ 50.0F };
         bool enableRagdoll{ true };
         float ragdollThresholdPercent{ 50.0F };
@@ -369,8 +369,10 @@ namespace RIP
         if (g_state != PlayerState::kDowned && g_state != PlayerState::kExternalScene) {
             return false;
         }
-        if (g_externalSceneSeen && !config.resumeAfterExternalScenes && g_externalSceneDepth == 0) {
-            g_resumeSuppressed = true;
+        if (g_externalSceneSeen && g_externalSceneDepth == 0) {
+            // Re-evaluate the user's setting after the external scene ends.
+            // Re-enabling resume must clear a previously latched suppression.
+            g_resumeSuppressed = !config.resumeAfterExternalScenes;
         }
         if (g_resumeSuppressed) {
             return false;

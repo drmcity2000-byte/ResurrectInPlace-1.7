@@ -68,8 +68,12 @@ if native_runtime_path.is_file():
         errors.append("native receiver contains a sex restriction")
     if "RE::PlayerCharacter::GetSingleton()" not in native_runtime:
         errors.append("native receiver must resolve PlayerCharacter singleton")
+    if "std::int32_t ragdollMode{ 1 };" not in native_runtime:
+        errors.append("native runtime defaults must match Modern threshold mode")
     if "if (config.ragdollMode == 1)" not in native_runtime:
         errors.append("threshold mode must trigger independently from optional ragdoll pose")
+    if "g_resumeSuppressed = !config.resumeAfterExternalScenes;" not in native_runtime:
+        errors.append("external-scene resume setting must clear suppression when re-enabled")
     if "if (!config.preventLethalDamage)" not in native_runtime:
         errors.append("lethal prevention master switch must apply to all trigger modes")
     if "g_externalSceneSeen = true;" not in native_runtime or "kNonLethalFloor = 1.0F" not in native_runtime:
