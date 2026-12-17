@@ -12,9 +12,11 @@ namespace
 {
     constexpr auto kScriptName = "RIP17_NativeBridge";
 
-    // CommonLib's NativeFunction deduction guide uses the leading
-    // StaticFunctionTag* as the Papyrus static-call base. Keep the callback
-    // functions uncast so the library deduces that base from the real pointer.
+    using SetSettingNative = RE::NativeFunction<void(RE::StaticFunctionTag*, std::string, float)>;
+    using VoidNative = RE::NativeFunction<void(RE::StaticFunctionTag*)>;
+    using IntNative = RE::NativeFunction<std::int32_t(RE::StaticFunctionTag*)>;
+    using BoolNative = RE::NativeFunction<bool(RE::StaticFunctionTag*)>;
+
     void SetSetting(RE::StaticFunctionTag* tag, std::string key, float value)
     {
         (void)tag;
@@ -66,13 +68,29 @@ namespace RIP::Papyrus
             return false;
         }
 
-        vm->RegisterFunction("SetSetting", kScriptName, &SetSetting);
-        vm->RegisterFunction("NotifyPlayerLoad", kScriptName, &NotifyPlayerLoad);
-        vm->RegisterFunction("GetPlayerState", kScriptName, &GetPlayerState);
-        vm->RegisterFunction("IsSafeRecoveryReady", kScriptName, &IsSafeRecoveryReady);
-        vm->RegisterFunction("RequestSafeRecovery", kScriptName, &RequestSafeRecovery);
-        vm->RegisterFunction("BeginExternalScene", kScriptName, &BeginExternalScene);
-        vm->RegisterFunction("EndExternalScene", kScriptName, &EndExternalScene);
+        // Instantiate the exact CommonLib native wrapper types explicitly.
+        // This avoids deduction of an incomplete NativeFunction signature.
+        if (!vm->BindNativeMethod(new SetSettingNative("SetSetting", kScriptName, &SetSetting))) {
+            return false;
+        }
+        if (!vm->BindNativeMethod(new VoidNative("NotifyPlayerLoad", kScriptName, &NotifyPlayerLoad))) {
+            return false;
+        }
+        if (!vm->BindNativeMethod(new IntNative("GetPlayerState", kScriptName, &GetPlayerState))) {
+            return false;
+        }
+        if (!vm->BindNativeMethod(new BoolNative("IsSafeRecoveryReady", kScriptName, &IsSafeRecoveryReady))) {
+            return false;
+        }
+        if (!vm->BindNativeMethod(new BoolNative("RequestSafeRecovery", kScriptName, &RequestSafeRecovery))) {
+            return false;
+        }
+        if (!vm->BindNativeMethod(new VoidNative("BeginExternalScene", kScriptName, &BeginExternalScene))) {
+            return false;
+        }
+        if (!vm->BindNativeMethod(new VoidNative("EndExternalScene", kScriptName, &EndExternalScene))) {
+            return false;
+        }
 
         SKSE::log::info("Registered RIP17_NativeBridge Papyrus functions.");
         return true;

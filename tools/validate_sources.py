@@ -90,6 +90,22 @@ if "RIP16_PlayerController.psc" in sources:
     if "RegisterForSingleUpdate(" not in player or "Event OnUpdate()" not in player:
         errors.append("controller must contain the native recovery polling loop")
 
+# Native callbacks must use explicit CommonLib wrappers with the static tag.
+native_papyrus_path = ROOT / "NativeBridge" / "src" / "Papyrus.cpp"
+if native_papyrus_path.is_file():
+    native_papyrus = native_papyrus_path.read_text(encoding="utf-8-sig")
+    for token in [
+        "RE::NativeFunction<void(RE::StaticFunctionTag*, std::string, float)>",
+        "RE::NativeFunction<void(RE::StaticFunctionTag*)>",
+        "RE::NativeFunction<std::int32_t(RE::StaticFunctionTag*)>",
+        "RE::NativeFunction<bool(RE::StaticFunctionTag*)>",
+        "vm->BindNativeMethod(new SetSettingNative",
+    ]:
+        if token not in native_papyrus:
+            errors.append(f"explicit Papyrus native wrapper missing: {token}")
+else:
+    errors.append(f"missing native Papyrus bridge source: {native_papyrus_path}")
+
 if "RIP17_NativeBridge.psc" in sources:
     bridge = sources["RIP17_NativeBridge.psc"]
     for token in [
