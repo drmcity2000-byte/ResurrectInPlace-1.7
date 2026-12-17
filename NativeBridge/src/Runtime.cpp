@@ -253,7 +253,7 @@ namespace RIP
             // downed the player, keep the player non-lethal without forcing
             // the external scene to use RIP's recovery flow. Damage may
             // continue down to 1 Health, but this hook must not pass a lethal
-            // Health write through for an already-downloaded RIP state.
+            // Health write through for an already-down RIP state.
             const bool ripOwnsDownedState =
                 g_state == PlayerState::kDowned ||
                 g_state == PlayerState::kExternalScene ||
@@ -294,7 +294,7 @@ namespace RIP
         }
 
         float floor = 1.0F;
-        if (config.ragdollMode == 1 && config.enableRagdoll) {
+        if (config.ragdollMode == 1) {
             floor = std::max(1.0F, maximum * (config.ragdollThresholdPercent / 100.0F));
         }
 
@@ -303,10 +303,9 @@ namespace RIP
             return false;
         }
 
-        // In lethal-only mode a disabled prevention toggle restores vanilla
-        // lethal damage. In threshold mode the configured non-lethal boundary
-        // remains active while ragdoll is enabled.
-        if (config.ragdollMode == 0 && !config.preventLethalDamage) {
+        // This master switch applies to both trigger modes. When disabled,
+        // vanilla lethal Health damage is deliberately restored.
+        if (!config.preventLethalDamage) {
             return false;
         }
 

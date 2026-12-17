@@ -314,7 +314,7 @@ EndEvent
 Event OnOptionMenuOpen(Int aiOption)
     If aiOption == _oidRagdollMode
         SetMenuDialogStartIndex(Settings.iRagdollMode)
-        SetMenuDialogDefaultIndex(0)
+        SetMenuDialogDefaultIndex(1)
         SetMenuDialogOptions(_ragdollModes)
     ElseIf aiOption == _oidProfile
         SetMenuDialogStartIndex(Settings.iActivePreset)
@@ -390,7 +390,7 @@ Event OnOptionDefault(Int aiOption)
         Settings.bDebugLogging = False
         Settings.MarkCurrentAsCustom()
     ElseIf aiOption == _oidRagdollMode
-        Settings.iRagdollMode = 0
+        Settings.iRagdollMode = 1
         Settings.MarkCurrentAsCustom()
     ElseIf aiOption == _oidRecoveryDelay
         Settings.fRecoveryDelaySeconds = 5.0

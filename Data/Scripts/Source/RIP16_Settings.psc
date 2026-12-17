@@ -17,7 +17,7 @@ Bool Property bRestoreHealthAfterRecovery = True Auto
 Float Property fRecoveryHealthPercent = 100.0 Auto
 
 ; 0 = only when incoming damage would be lethal; 1 = selected Health threshold.
-Int Property iRagdollMode = 0 Auto
+Int Property iRagdollMode = 1 Auto
 Float Property fKillmoveThresholdPercent = 50.0 Auto
 Bool Property bEnableRagdoll = True Auto
 Float Property fRagdollThresholdPercent = 50.0 Auto
@@ -56,7 +56,7 @@ Bool Property cProtectAgainstFallDeath = True Auto
 Bool Property cSkipWerewolfAndVampireLordForms = True Auto
 Bool Property cRestoreHealthAfterRecovery = True Auto
 Float Property cRecoveryHealthPercent = 100.0 Auto
-Int Property cRagdollMode = 0 Auto
+Int Property cRagdollMode = 1 Auto
 Float Property cKillmoveThresholdPercent = 50.0 Auto
 Bool Property cEnableRagdoll = True Auto
 Float Property cRagdollThresholdPercent = 50.0 Auto
@@ -139,7 +139,7 @@ Bool Function IsModernDefaultConfiguration()
     If !bModEnabled || !bPreventLethalDamage || !bProtectAgainstFallDeath || !bSkipWerewolfAndVampireLordForms || !bRestoreHealthAfterRecovery
         Return False
     EndIf
-    If fRecoveryHealthPercent != 100.0 || iRagdollMode != 0 || fKillmoveThresholdPercent != 50.0
+    If fRecoveryHealthPercent != 100.0 || iRagdollMode != 1 || fKillmoveThresholdPercent != 50.0
         Return False
     EndIf
     If !bEnableRagdoll || fRagdollThresholdPercent != 50.0 || !bEnableRecovery || fRecoveryDelaySeconds != 5.0 || !bAutomaticGetUp
@@ -178,7 +178,7 @@ Function ApplyModernPreset()
     bSkipWerewolfAndVampireLordForms = True
     bRestoreHealthAfterRecovery = True
     fRecoveryHealthPercent = 100.0
-    iRagdollMode = 0
+    iRagdollMode = 1
     fKillmoveThresholdPercent = 50.0
     bEnableRagdoll = True
     fRagdollThresholdPercent = 50.0

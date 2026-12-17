@@ -68,11 +68,17 @@ if native_runtime_path.is_file():
         errors.append("native receiver contains a sex restriction")
     if "RE::PlayerCharacter::GetSingleton()" not in native_runtime:
         errors.append("native receiver must resolve PlayerCharacter singleton")
+    if "if (config.ragdollMode == 1)" not in native_runtime:
+        errors.append("threshold mode must trigger independently from optional ragdoll pose")
+    if "if (!config.preventLethalDamage)" not in native_runtime:
+        errors.append("lethal prevention master switch must apply to all trigger modes")
     if "g_externalSceneSeen = true;" not in native_runtime or "kNonLethalFloor = 1.0F" not in native_runtime:
         errors.append("external-scene ownership must not pass lethal Health writes through while RIP already owns a downed state")
 else:
     errors.append(f"missing native runtime source: {native_runtime_path}")
 
+if "RIP16_PlayerController.psc" in sources:
+    player = sources["RIP16_PlayerController.psc"]
     if re.search(r"(?im)^\s*Event\s+OnDying\b", player):
         errors.append("OnDying must not be used as the lethal-prevention mechanism")
     if "RIP17_NativeBridge.NotifyPlayerLoad()" not in player:
@@ -108,7 +114,21 @@ if "RIP16_Settings.psc" in sources:
         if token not in settings:
             errors.append(f"missing settings/profile contract: {token}")
 
+    modern_start = settings.find("Function ApplyModernPreset")
+    legacy_start = settings.find("Function ApplyLegacy15Preset")
+    if modern_start < 0 or legacy_start < 0:
+        errors.append("modern/legacy preset function boundaries missing")
+    else:
+        modern_preset = settings[modern_start:legacy_start]
+        legacy_end = settings.find("Function SetLegacyOptionDefaults", legacy_start)
+        legacy_preset = settings[legacy_start:legacy_end if legacy_end >= 0 else len(settings)]
+        if "iRagdollMode = 1" not in modern_preset:
+            errors.append("Modern Default must use selected Health threshold mode")
+        if "iRagdollMode = 0" not in legacy_preset:
+            errors.append("Legacy 1.5 preset must retain lethal-only activation mode")
+
     for token in [
+        "Int Property iRagdollMode = 1 Auto",
         "fRecoveryDelaySeconds = 5.0",
         "fRecoveryHealthPercent = 100.0",
         "fLegacyInitialWaitSeconds = 10.0",
