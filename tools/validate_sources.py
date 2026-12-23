@@ -70,6 +70,13 @@ if native_runtime_path.is_file():
         errors.append("native receiver must resolve PlayerCharacter singleton")
     if "RIP::detail::EvaluateHealthWrite(" not in native_runtime:
         errors.append("native runtime must use the separately unit-tested Health policy helper")
+    policy_path = ROOT / "NativeBridge" / "include" / "RIP" / "DamagePolicy.h"
+    if policy_path.is_file():
+        policy = policy_path.read_text(encoding="utf-8-sig")
+        if "ShouldPauseForExternalOwner(" not in policy:
+            errors.append("external-scene MCM toggles must gate scene/adapter recovery pauses")
+    else:
+        errors.append(f"missing tested Health policy header: {policy_path}")
     if "player KillImpl guard" in native_runtime:
         errors.append("do not claim a KillImpl guard exists until its hook is implemented and verified")
     for token in [
