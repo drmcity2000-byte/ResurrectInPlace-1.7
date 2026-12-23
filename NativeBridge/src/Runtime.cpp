@@ -140,21 +140,27 @@ namespace
         }
 
         const bool externalOwnerPresent = IsExternalOwnerPresent(player, config);
+        const bool vanillaKillmoveActive = player->IsInKillMove();
+        const bool startDownedPose = RIP::detail::ShouldStartDownedPose(
+            triggerPose && config.enableRagdoll,
+            externalOwnerPresent,
+            vanillaKillmoveActive);
         bool frameworkRagdoll = false;
-        if (!externalOwnerPresent && triggerPose && config.enableRagdoll) {
+        if (startDownedPose) {
             frameworkRagdoll = RIP::MoreRagdoll::Start(player, 120.0F);
             if (frameworkRagdoll) {
                 std::scoped_lock lock(g_stateMutex);
                 g_moreRagdollOwned = true;
             }
         }
-        if (!externalOwnerPresent && !frameworkRagdoll) {
-            EnterDownedPose(player, triggerPose && config.enableRagdoll);
+        if (startDownedPose && !frameworkRagdoll) {
+            EnterDownedPose(player, true);
         }
         SKSE::log::info(
-            "Player entered RIP downed state; More Ragdoll API={}, fallback pose={}, delay={:.2f}s",
+            "Player entered RIP downed state; More Ragdoll API={}, fallback pose={}, pose deferred for scene/killmove={}, delay={:.2f}s",
             frameworkRagdoll,
-            triggerPose && config.enableRagdoll && !frameworkRagdoll,
+            startDownedPose && !frameworkRagdoll,
+            externalOwnerPresent || vanillaKillmoveActive,
             config.recoveryDelaySeconds);
     }
 
