@@ -1,39 +1,64 @@
 # Resurrect in Place 1.7 build status
 
-Last reviewed: 2026-12-17  
-Source commit reviewed: `529e570b67c261df2851d5bbba275a69868aca94`
+Last reviewed: 2026-12-23  
+Current source HEAD: `dc9fc20c6ceead1c263c743b6602cafc1dee545f`  
+Current package rebuild: [GitHub Actions run 51298052823](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51298052823)  
+Latest static validation: [run 51298058876](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51298058876)
 
-## Verified outputs
+## Verified previous package
 
-- The original 1.5 ESP is preserved byte-for-byte in the repository (8,188 bytes; SHA-256 `6f9847b5be6068a4fa995165a5606a744955315691118166116add7f99a66e24`).
-- The ESP reconstruction pipeline passes on the reviewed source commit. The resulting plugin retains the original ESL/master settings and all 20 original vanilla IDLE overrides; the player quest script set and old tracker-script detachment are checked by the transformation.
-- Papyrus compilation and PEX dependency-closure validation passed in workflow run `50011403585`. The output contains four PEX files: `RIP16_Settings.pex`, `RIP16_PlayerController.pex`, `RIP16_MCM.pex`, and `RIP17_NativeBridge.pex`.
-- ESP reconstruction passed in workflow run `50011403585`. The artifact `rip-esp` contains `Resurrect in Place.esp`.
-- Static source validation passed on commit `529e570b67c261df2851d5bbba275a69868aca94` in workflow run `50011403623`.
-- The receiver scope is the exact `PlayerCharacter` singleton; there is no sex-based receiver restriction.
-- MCM controls without a working native path remain disabled, and only settings with an implemented native path are pushed to the bridge.
-- Modern Default is configured for the selected Health threshold mode (50%), 5-second recovery delay, and 100% Health restoration. Legacy 1.5 remains a separate profile with 10-second pacing; the legacy visual effects remain disabled (no blue aura).
+The previous known-good Vortex package was built by workflow run `50013554895` on 17 December 2026 from source commit `9a5c42d81ef04d98816139c21c8b688588a4ca0a`.
 
-## Current build state
+Its jobs all completed successfully:
+- Papyrus compile and PEX dependency closure: PASS.
+- ESP reconstruction: PASS.
+- Native MSVC x64 build and DLL staging: PASS.
+- Vortex archive assembly and ZIP integrity test: PASS.
 
-Workflow run `50011403585` for source commit `529e570b67c261df2851d5bbba275a69868aca94` has:
-- Papyrus: success.
-- ESP: success.
-- Source validation (separate run `50011403623`): success.
-- Native: still in `Install CommonLibSSE-NG`; C++ configure/build has not started in the last observed status.
-- Vortex package: waiting on the native artifact.
+The Vortex artifact was downloaded and inspected. Its inner ZIP contains:
+- `Resurrect in Place.esp`
+- Four PEX scripts: `RIP16_Settings.pex`, `RIP16_PlayerController.pex`, `RIP16_MCM.pex`, `RIP17_NativeBridge.pex`
+- `SKSE/Plugins/ResurrectInPlace.dll` (373,760 bytes; PE32+ x86-64)
+- Four matching Papyrus source files under `Scripts/Source/`
 
-The downloaded Papyrus and ESP workflow artifacts were checked with `unzip -t`. A full Vortex installer has **not** been produced or verified. Do not treat the separate Papyrus/ESP artifacts as an installable mod.
+The prior inner ZIP passed `unzip -t`; its SHA-256 was `a8e2a43e043b279fcdfe3026b1e22c14f2d83f91037df49d4ae00083e3d8213d`.
 
-## Important implementation limits
+## 2026-12-23 hardening wave
 
-- The current native damage hook is a candidate interception for PlayerCharacter's modifier-based `ActorValueOwner::RestoreActorValue` virtual call (vtable group 5, slot 0x06). CommonLib's `ActorValueOwner` declaration identifies `RestoreActorValue` as slot 0x06. This only describes the targeted call path; complete in-game interception coverage is not established.
-- Coverage of fall/environment damage, direct scripted `SetActorValue` writes, poison/DOT, traps, vanilla killmoves, and all third-party damage paths is not proven. There is no universal guarantee that Health can never reach zero.
-- The speculative `KillImpl` hook remains absent because its exact Skyrim SE 1.5.97 ABI/call order has not been independently proven.
-- The current downed pose uses the actor knock-state and `PotentiallyFixRagdollState`; it is not proof of a physical ragdoll transition or a final animation.
-- No enemy killmove-like animation flow is implemented or claimed. The MCM's killmove controls remain disabled; vanilla NPC killmove eligibility is not intentionally patched by RIP.
-- External scene support currently consists of RIP's manual `BeginExternalScene` / `EndExternalScene` API plus scene-state checks. No SexDefeat or universal third-party adapter is bundled or tested.
-- When RIP already owns a downed state and an external scene begins, the current hook is intended to let damage continue only down to 1 Health. This policy still needs gameplay compatibility testing with the specific external mod.
-- No Skyrim SE 1.5.97 in-game testing, Vortex installation test, camera test, ragdoll physics test, or third-party compatibility test has been completed.
+The current source adds the following protections:
+- Native bridge readiness flags are atomic.
+- `GetPlayerState`, `IsSafeRecoveryReady` and `RequestSafeRecovery` fail closed while the bridge or health hook is not ready.
+- The original Health virtual-function pointer is published before the vtable thunk becomes visible, preventing a null-original window from swallowing an ActorValueOwner write.
+- If a compatible vfunc was displaced during installation, the hook chains to the displaced function rather than restoring a stale pointer.
+- Recovery rechecks registered external-scene ownership while holding the state lock.
+- Non-finite numeric Papyrus setting values are rejected before they enter runtime configuration.
+- The static validator checks these requirements.
 
-**Status:** source and component artifacts are partially verified; the native DLL and full development/test Vortex ZIP remain unverified. Any first complete installer must be labelled a development/test build pending in-game acceptance tests, not a release-ready mod.
+Commits in this wave:
+- `6ca9dd4b2f321b1150ac90e784f6067aaddcbfb4` — fail-closed native readiness.
+- `c28189b43a3527be1ef7d0950735830177e11db8` — safe original-function publication and hook chaining.
+- `a86b8dbc43936c9093b1531e226178a641abca40` and `093782421278f8498448070348f1b5930f52e7de` — static checks and matcher correction.
+- `46aea63f71be4d05c37967c7370465d7e1de399d` — finite-setting and external-scene recovery guards.
+- `dc9fc20c6ceead1c263c743b6602cafc1dee545f` — static tests for the final guards.
+
+Static source validation on the current HEAD passed in run `51298058876`. The current Vortex rebuild run `51298052823` has Papyrus and ESP jobs passing; its native MSVC/CommonLib job is still running at the last status check. Do not treat the rebuild as complete until that run finishes and its artifact is downloaded and inspected.
+
+## Configuration and MCM boundaries
+
+- Modern Default: Health threshold mode at 50%, 5-second recovery delay and 100% Health restoration.
+- Legacy 1.5: lethal-boundary mode and 10-second recovery pacing; blue/aura visuals remain disabled.
+- Persistent Custom profile remains available.
+- Receiver is the exact `PlayerCharacter` singleton; there is no sex filter.
+- MCM controls without a verified native implementation remain disabled.
+
+## Release blockers
+
+1. The Health hook remains a candidate interception of PlayerCharacter's modifier-based `ActorValueOwner::RestoreActorValue` virtual call (vtable group 5, slot 0x06). Its exact ABI/call coverage against Skyrim SE 1.5.97.0 has not been independently proven in-game.
+2. Fall/environmental damage, direct scripted `SetActorValue` writes, poison/DOT, traps, vanilla killmoves, one-shot attacks and all third-party damage paths are not covered by a universal guarantee.
+3. No speculative `KillImpl` hook is installed; its exact 1.5.97 ABI and call order remain unverified.
+4. The current downed pose uses actor knock-state handling and `PotentiallyFixRagdollState`; real physics ragdoll is not demonstrated.
+5. The non-lethal enemy killmove-like animation flow is not implemented.
+6. External-scene handling has scene checks and RIP's manual `BeginExternalScene` / `EndExternalScene` API. No universal or specific third-party adapters are bundled or tested.
+7. No Skyrim SE 1.5.97 runtime test, camera test, actual ragdoll test, save/load test, repeated vanilla NPC killmove test or third-party conflict test has been completed.
+
+**Status:** source hardening is committed and statically validated. A known-good development/test ZIP exists from the earlier successful run. The updated rebuild is still pending. No package is a release-ready mod until the in-game acceptance tests pass.
