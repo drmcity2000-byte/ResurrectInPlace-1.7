@@ -49,6 +49,7 @@ namespace
     std::int32_t g_externalSceneDepth{ 0 };
     bool g_externalSceneSeen{ false };
     bool g_resumeSuppressed{ false };
+    bool g_moreRagdollOwned{ false };
     std::atomic_bool g_playerValidated{ false };
     std::atomic_bool g_hooksReady{ false };
 
@@ -135,11 +136,16 @@ namespace
             g_state = RIP::PlayerState::kDowned;
             g_downedAt = Clock::now();
             g_resumeSuppressed = false;
+            g_moreRagdollOwned = false;
         }
 
         bool frameworkRagdoll = false;
         if (triggerPose && config.enableRagdoll) {
             frameworkRagdoll = RIP::MoreRagdoll::Start(player, 120.0F);
+            if (frameworkRagdoll) {
+                std::scoped_lock lock(g_stateMutex);
+                g_moreRagdollOwned = true;
+            }
         }
         if (!frameworkRagdoll) {
             EnterDownedPose(player, triggerPose && config.enableRagdoll);
@@ -191,7 +197,14 @@ namespace
             }
         }
 
-        const bool releasedByMoreRagdoll = RIP::MoreRagdoll::Disable(player);
+        bool releaseMoreRagdoll = false;
+        {
+            std::scoped_lock lock(g_stateMutex);
+            releaseMoreRagdoll = g_moreRagdollOwned;
+            g_moreRagdollOwned = false;
+        }
+        const bool releasedByMoreRagdoll =
+            releaseMoreRagdoll && RIP::MoreRagdoll::Disable(player);
         if (!releasedByMoreRagdoll) {
             player->SetLifeState(RE::ACTOR_LIFE_STATE::kAlive);
             if (auto* state = player->AsActorState()) {
@@ -207,6 +220,7 @@ namespace
             g_downedAt = {};
             g_externalSceneSeen = false;
             g_resumeSuppressed = false;
+            g_moreRagdollOwned = false;
         }
         SKSE::log::info("Player recovery completed; vanilla killmove eligibility remains untouched.");
     }
@@ -497,6 +511,7 @@ namespace RIP
         g_externalSceneDepth = 0;
         g_externalSceneSeen = false;
         g_resumeSuppressed = false;
+        g_moreRagdollOwned = false;
     }
 
     void OnPreLoadGame()
@@ -507,6 +522,7 @@ namespace RIP
         g_externalSceneDepth = 0;
         g_externalSceneSeen = false;
         g_resumeSuppressed = false;
+        g_moreRagdollOwned = false;
     }
 
     void OnPostLoadGame()
@@ -611,6 +627,7 @@ namespace RIP
                 g_externalSceneDepth = 0;
                 g_externalSceneSeen = false;
                 g_resumeSuppressed = false;
+                g_moreRagdollOwned = false;
                 SKSE::log::info("Restored RIP downed state from co-save; remaining recovery delay={:.2f}s", record.remainingSeconds);
             }
         }
