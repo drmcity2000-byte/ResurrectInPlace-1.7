@@ -1,4 +1,5 @@
 #include "RIP/Runtime.h"
+#include "RIP/DamagePolicy.h"
 
 #include <algorithm>
 #include <atomic>
@@ -84,8 +85,9 @@ namespace
             return false;
         }
         const auto* scene = player->GetCurrentScene();
-        // Vanilla killmoves are handled by the player KillImpl guard; they
-        // are not treated as an externally-owned defeat scene.
+        // This helper only detects scene ownership. Vanilla killmove state
+        // is checked separately before RIP requests recovery; no KillImpl
+        // interception is currently installed.
         return scene != nullptr && !player->IsInKillMove();
     }
 
@@ -256,72 +258,45 @@ namespace RIP
             return false;
         }
 
-        if (IsExternalOwnerPresent(player, config)) {
-            std::scoped_lock lock(g_stateMutex);
-            g_externalSceneSeen = true;
+        const float health = owner->GetActorValue(RE::ActorValue::kHealth);
+        const float maximum = owner->GetPermanentActorValue(RE::ActorValue::kHealth);
+        if (!std::isfinite(health) || !std::isfinite(maximum) || maximum <= 0.0F ||
+            !std::isfinite(delta)) {
+            return false;
+        }
 
-            // When another scene takes ownership after RIP has already
-            // downed the player, keep the player non-lethal without forcing
-            // the external scene to use RIP's recovery flow. Damage may
-            // continue down to 1 Health, but this hook must not pass a lethal
-            // Health write through for an already-down RIP state.
-            const bool ripOwnsDownedState =
+        const bool externalOwnerPresent = IsExternalOwnerPresent(player, config);
+        bool ripOwnsDownedState = false;
+        bool alreadyDowned = false;
+        {
+            std::scoped_lock lock(g_stateMutex);
+            alreadyDowned =
                 g_state == PlayerState::kDowned ||
                 g_state == PlayerState::kExternalScene ||
                 g_state == PlayerState::kRecoveryPending ||
                 g_state == PlayerState::kRecovering;
-            if (!ripOwnsDownedState) {
-                return false;
-            }
-
-            const float health = owner->GetActorValue(RE::ActorValue::kHealth);
-            if (!std::isfinite(health)) {
-                return false;
-            }
-            constexpr float kNonLethalFloor = 1.0F;
-            if (health + delta <= kNonLethalFloor) {
-                delta = health > kNonLethalFloor
-                    ? kNonLethalFloor - health
-                    : 0.0F;
-            }
-            return true;
-        }
-
-        {
-            std::scoped_lock lock(g_stateMutex);
-            if (g_state == PlayerState::kDowned ||
-                g_state == PlayerState::kExternalScene ||
-                g_state == PlayerState::kRecoveryPending ||
-                g_state == PlayerState::kRecovering) {
-                delta = 0.0F;
-                return true;
+            ripOwnsDownedState = alreadyDowned;
+            if (externalOwnerPresent) {
+                g_externalSceneSeen = true;
             }
         }
 
-        const float health = owner->GetActorValue(RE::ActorValue::kHealth);
-        const float maximum = owner->GetPermanentActorValue(RE::ActorValue::kHealth);
-        if (!std::isfinite(health) || !std::isfinite(maximum) || maximum <= 0.0F) {
+        const auto decision = RIP::detail::EvaluateHealthWrite(
+            health,
+            maximum,
+            delta,
+            config.ragdollMode,
+            config.ragdollThresholdPercent,
+            config.preventLethalDamage,
+            alreadyDowned,
+            externalOwnerPresent,
+            ripOwnsDownedState);
+        if (!decision.handled) {
             return false;
         }
 
-        float floor = 1.0F;
-        if (config.ragdollMode == 1) {
-            floor = std::max(1.0F, maximum * (config.ragdollThresholdPercent / 100.0F));
-        }
-
-        const bool crossingBoundary = health + delta <= floor;
-        if (!crossingBoundary) {
-            return false;
-        }
-
-        // This master switch applies to both trigger modes. When disabled,
-        // vanilla lethal Health damage is deliberately restored.
-        if (!config.preventLethalDamage) {
-            return false;
-        }
-
-        delta = health > floor ? floor - health : 0.0F;
-        enterDowned = true;
+        delta = decision.adjustedDelta;
+        enterDowned = decision.enterDowned;
         return true;
     }
 
