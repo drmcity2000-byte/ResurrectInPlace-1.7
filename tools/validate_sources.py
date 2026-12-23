@@ -260,7 +260,9 @@ if native_mrc_path.is_file():
         "bool g_moreRagdollOwned{ false };",
         "frameworkRagdoll = RIP::MoreRagdoll::Start(player, 120.0F);",
         "releaseMoreRagdoll && RIP::MoreRagdoll::Disable(player)",
-        "if (!externalOwnerPresent && triggerPose && config.enableRagdoll)",
+        "const bool vanillaKillmoveActive = player->IsInKillMove();",
+        "RIP::detail::ShouldStartDownedPose(",
+        "if (startDownedPose && !frameworkRagdoll)",
     ]:
         if token not in native_runtime:
             errors.append(f"RIP-owned optional ragdoll safety guard missing: {token}")
