@@ -79,11 +79,28 @@ int main()
               !result.handled && !result.enterDowned && Near(result.adjustedDelta, 5.0F));
     }
 
+    {
+        Check("scene pauses recovery when both compatibility options are enabled",
+              RIP::detail::ShouldPauseForExternalOwner(true, true, true, false));
+    }
+    {
+        Check("registered adapter ownership pauses recovery when enabled",
+              RIP::detail::ShouldPauseForExternalOwner(true, true, false, true));
+    }
+    {
+        Check("respect-external-scenes toggle disables scene pause",
+              !RIP::detail::ShouldPauseForExternalOwner(false, true, true, true));
+    }
+    {
+        Check("pause-recovery toggle disables scene pause",
+              !RIP::detail::ShouldPauseForExternalOwner(true, false, true, true));
+    }
+
     if (failures != 0) {
         std::cerr << failures << " health policy test(s) failed.\n";
         return 1;
     }
 
-    std::cout << "All 10 health policy tests passed.\n";
+    std::cout << "All 14 native policy tests passed.\n";
     return 0;
 }
