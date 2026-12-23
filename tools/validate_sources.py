@@ -68,6 +68,24 @@ if native_runtime_path.is_file():
         errors.append("native receiver contains a sex restriction")
     if "RE::PlayerCharacter::GetSingleton()" not in native_runtime:
         errors.append("native receiver must resolve PlayerCharacter singleton")
+    for token in [
+        "#include <atomic>",
+        "std::atomic_bool g_playerValidated{ false };",
+        "std::atomic_bool g_hooksReady{ false };",
+        "bool IsBridgeReady() noexcept",
+        "g_hooksReady.load(std::memory_order_acquire)",
+        "g_playerValidated.load(std::memory_order_acquire)",
+    ]:
+        if token not in native_runtime:
+            errors.append(f"native bridge readiness/atomic guard missing: {token}")
+    for signature in [
+        "std::int32_t GetPlayerState()",
+        "bool IsSafeRecoveryReady()",
+        "bool RequestSafeRecovery()",
+    ]:
+        match = re.search(re.escape(signature) + r"\\s*\\{(.*?)\\n\\s*\\}", native_runtime, re.DOTALL)
+        if not match or "IsBridgeReady()" not in match.group(1):
+            errors.append(f"{signature} must fail closed while the native bridge is not ready")
     if "std::int32_t ragdollMode{ 1 };" not in native_runtime:
         errors.append("native runtime defaults must match Modern threshold mode")
     if "if (config.ragdollMode == 1)" not in native_runtime:
@@ -119,6 +137,26 @@ if native_papyrus_path.is_file():
             errors.append(f"explicit Papyrus native wrapper missing: {token}")
 else:
     errors.append(f"missing native Papyrus bridge source: {native_papyrus_path}")
+
+native_hook_path = ROOT / "NativeBridge" / "src" / "DamageHook.cpp"
+if native_hook_path.is_file():
+    native_hook = native_hook_path.read_text(encoding="utf-8-sig")
+    for token in [
+        "std::atomic<HealthModifierFunction> g_originalHealthModifier{ nullptr };",
+        "g_originalHealthModifier.store(original, std::memory_order_release);",
+        "g_originalHealthModifier.load(std::memory_order_acquire)",
+        "g_originalHealthModifier.store(",
+    ]:
+        if token not in native_hook:
+            errors.append(f"native hook publication/chaining guard missing: {token}")
+    published_at = native_hook.find("g_originalHealthModifier.store(original, std::memory_order_release);")
+    patched_at = native_hook.find("actorValueOwnerVtable.write_vfunc(0x06, HealthModifierThunk);")
+    if published_at < 0 or patched_at < 0 or published_at > patched_at:
+        errors.append("original Health function must be published before the vtable thunk is installed")
+    if "reinterpret_cast<HealthModifierFunction>(replaced)" not in native_hook:
+        errors.append("native hook must preserve a compatible function displaced during installation")
+else:
+    errors.append(f"missing native DamageHook source: {native_hook_path}")
 
 if "RIP17_NativeBridge.psc" in sources:
     bridge = sources["RIP17_NativeBridge.psc"]
