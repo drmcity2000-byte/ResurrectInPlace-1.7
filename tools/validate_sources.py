@@ -253,7 +253,7 @@ if native_mrc_path.is_file():
         'GetModuleHandleW(L"MoreRagdoll.dll")',
         'GetProcAddress(module, "GetMoreRagdollAPI")',
         "GetVersion() != RIP::MoreRagdoll::API::kVersion",
-        "api->StartRagdoll(player->GetFormID(), safetyTimeoutSeconds, true)",
+        "api->StartRagdoll(player->GetFormID(), safetyTimeoutSeconds, false)",
         "api->Disable(player->GetFormID())",
     ]:
         if token not in native_mrc:
