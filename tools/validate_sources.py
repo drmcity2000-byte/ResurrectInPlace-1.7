@@ -102,9 +102,9 @@ if native_runtime_path.is_file():
         errors.append("native settings must reject non-finite Papyrus values")
     for signature in ["bool IsSafeRecoveryReady()", "bool RequestSafeRecovery()"]:
         start = native_runtime.find(signature)
-        body = native_runtime[start:start + 1400] if start >= 0 else ""
-        if "if (g_externalSceneDepth > 0)" not in body:
-            errors.append(f"{signature} must recheck registered external-scene ownership under the state lock")
+        body = native_runtime[start:start + 1800] if start >= 0 else ""
+        if "ShouldPauseForExternalOwner(" not in body or "g_externalSceneDepth > 0" not in body:
+            errors.append(f"{signature} must recheck setting-gated external-scene ownership under the state lock")
     if "std::int32_t ragdollMode{ 1 };" not in native_runtime:
         errors.append("native runtime defaults must match Modern threshold mode")
     if "g_resumeSuppressed = !config.resumeAfterExternalScenes;" not in native_runtime:
