@@ -86,6 +86,14 @@ if native_runtime_path.is_file():
         match = re.search(re.escape(signature) + r"\s*\{(.*?)\n\s*\}", native_runtime, re.DOTALL)
         if not match or "IsBridgeReady()" not in match.group(1):
             errors.append(f"{signature} must fail closed while the native bridge is not ready")
+
+    if "if (!std::isfinite(value))" not in native_runtime:
+        errors.append("native settings must reject non-finite Papyrus values")
+    for signature in ["bool IsSafeRecoveryReady()", "bool RequestSafeRecovery()"]:
+        start = native_runtime.find(signature)
+        body = native_runtime[start:start + 1400] if start >= 0 else ""
+        if "if (g_externalSceneDepth > 0)" not in body:
+            errors.append(f"{signature} must recheck registered external-scene ownership under the state lock")
     if "std::int32_t ragdollMode{ 1 };" not in native_runtime:
         errors.append("native runtime defaults must match Modern threshold mode")
     if "if (config.ragdollMode == 1)" not in native_runtime:
