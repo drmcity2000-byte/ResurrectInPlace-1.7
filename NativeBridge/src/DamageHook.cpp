@@ -16,7 +16,7 @@ namespace
         float);
 
     std::atomic_bool g_installed{ false };
-    HealthModifierFunction g_originalHealthModifier = nullptr;
+    std::atomic<HealthModifierFunction> g_originalHealthModifier{ nullptr };
 
     void HealthModifierThunk(
         RE::ActorValueOwner* owner,
@@ -24,7 +24,8 @@ namespace
         RE::ActorValue actorValue,
         float delta)
     {
-        if (!g_originalHealthModifier) {
+        const auto original = g_originalHealthModifier.load(std::memory_order_acquire);
+        if (!original) {
             return;
         }
 
@@ -38,14 +39,14 @@ namespace
             enterDowned);
 
         if (handled) {
-            g_originalHealthModifier(owner, modifier, actorValue, adjustedDelta);
+            original(owner, modifier, actorValue, adjustedDelta);
             if (enterDowned) {
                 RIP::BeginDownedFromHealthBoundary();
             }
             return;
         }
 
-        g_originalHealthModifier(owner, modifier, actorValue, delta);
+        original(owner, modifier, actorValue, delta);
     }
 }
 
@@ -71,19 +72,33 @@ namespace RIP::DamageHook
         }
 
         const auto original = reinterpret_cast<HealthModifierFunction>(originalAddress);
+
+        // Publish the fallback before exposing our thunk in the vtable. A
+        // concurrent Health call can therefore never observe a null original
+        // and accidentally lose its ActorValueOwner write.
+        g_originalHealthModifier.store(original, std::memory_order_release);
+
         const auto replaced = actorValueOwnerVtable.write_vfunc(0x06, HealthModifierThunk);
-        if (replaced != originalAddress) {
-            // If another plugin changed the entry concurrently, restore the
-            // exact value observed before our write and fail closed.
+        if (replaced == 0) {
+            // The slot changed to null between the read and exchange. Restore
+            // the previously observed valid entry and leave protection off.
             actorValueOwnerVtable.write_vfunc(0x06, original);
             SKSE::log::critical(
-                "RIP 1.7 Health modifier hook refused: vtable changed during installation (before=0x{:X}, observed=0x{:X}).",
-                originalAddress,
-                replaced);
+                "RIP 1.7 Health modifier hook refused: vtable slot became null during installation.");
             return false;
         }
 
-        g_originalHealthModifier = original;
+        if (replaced != originalAddress) {
+            // Chain to the function actually displaced by write_vfunc. This
+            // preserves a compatible hook that appeared after our initial read.
+            g_originalHealthModifier.store(
+                reinterpret_cast<HealthModifierFunction>(replaced),
+                std::memory_order_release);
+            SKSE::log::warn(
+                "RIP 1.7 Health modifier hook chained over an existing vfunc entry (initial=0x{:X}, displaced=0x{:X}).",
+                originalAddress,
+                replaced);
+        }
         g_installed.store(true, std::memory_order_release);
         RIP::SetHooksReady(true);
         SKSE::log::info(
