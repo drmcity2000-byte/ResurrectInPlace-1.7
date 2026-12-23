@@ -139,15 +139,16 @@ namespace
             g_moreRagdollOwned = false;
         }
 
+        const bool externalOwnerPresent = IsExternalOwnerPresent(player, config);
         bool frameworkRagdoll = false;
-        if (triggerPose && config.enableRagdoll) {
+        if (!externalOwnerPresent && triggerPose && config.enableRagdoll) {
             frameworkRagdoll = RIP::MoreRagdoll::Start(player, 120.0F);
             if (frameworkRagdoll) {
                 std::scoped_lock lock(g_stateMutex);
                 g_moreRagdollOwned = true;
             }
         }
-        if (!frameworkRagdoll) {
+        if (!externalOwnerPresent && !frameworkRagdoll) {
             EnterDownedPose(player, triggerPose && config.enableRagdoll);
         }
         SKSE::log::info(
