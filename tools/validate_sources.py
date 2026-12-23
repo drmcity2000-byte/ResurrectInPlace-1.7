@@ -100,14 +100,24 @@ if native_runtime_path.is_file():
             errors.append(f"{signature} must recheck registered external-scene ownership under the state lock")
     if "std::int32_t ragdollMode{ 1 };" not in native_runtime:
         errors.append("native runtime defaults must match Modern threshold mode")
-    if "if (config.ragdollMode == 1)" not in native_runtime:
-        errors.append("threshold mode must trigger independently from optional ragdoll pose")
     if "g_resumeSuppressed = !config.resumeAfterExternalScenes;" not in native_runtime:
         errors.append("external-scene resume setting must clear suppression when re-enabled")
-    if "if (!config.preventLethalDamage)" not in native_runtime:
-        errors.append("lethal prevention master switch must apply to all trigger modes")
-    if "g_externalSceneSeen = true;" not in native_runtime or "kNonLethalFloor = 1.0F" not in native_runtime:
-        errors.append("external-scene ownership must not pass lethal Health writes through while RIP already owns a downed state")
+    policy_path = ROOT / "NativeBridge" / "include" / "RIP" / "DamagePolicy.h"
+    if policy_path.is_file():
+        policy = policy_path.read_text(encoding="utf-8-sig")
+        for token in [
+            "if (ragdollMode == 1)",
+            "health + delta > floor || !preventLethalDamage",
+            "constexpr float nonLethalFloor = 1.0F;",
+            "if (!ripOwnsDownedState)",
+            "result.enterDowned = true;",
+        ]:
+            if token not in policy:
+                errors.append(f"tested Health policy contract missing: {token}")
+    else:
+        errors.append(f"missing tested Health policy header: {policy_path}")
+    if "g_externalSceneSeen = true;" not in native_runtime:
+        errors.append("runtime must record external-scene ownership before resuming recovery")
 else:
     errors.append(f"missing native runtime source: {native_runtime_path}")
 
