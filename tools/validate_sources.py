@@ -126,8 +126,10 @@ if native_runtime_path.is_file():
         errors.append(f"missing tested Health policy header: {policy_path}")
     if "g_externalSceneSeen = true;" not in native_runtime:
         errors.append("runtime must record external-scene ownership before resuming recovery")
-    if "const bool vanillaKillmoveActive = player->IsInKillMove();" not in native_runtime or
-        "RIP::detail::ShouldStartDownedPose(" not in native_runtime:
+    if (
+        "const bool vanillaKillmoveActive = player->IsInKillMove();" not in native_runtime
+        or "RIP::detail::ShouldStartDownedPose(" not in native_runtime
+    ):
         errors.append("RIP must defer its downed pose during a vanilla killmove")
 else:
     errors.append(f"missing native runtime source: {native_runtime_path}")
