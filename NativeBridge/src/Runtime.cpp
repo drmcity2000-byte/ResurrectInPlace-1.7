@@ -199,6 +199,10 @@ namespace RIP
 {
     void SetSetting(std::string key, float value)
     {
+        if (!std::isfinite(value)) {
+            SKSE::log::warn("Ignored non-finite RIP setting '{}'.", key);
+            return;
+        }
         std::scoped_lock lock(g_configMutex);
         const bool enabled = value >= 0.5F;
         if (key == "ModEnabled") g_config.enabled = enabled;
@@ -376,6 +380,9 @@ namespace RIP
         }
 
         std::scoped_lock lock(g_stateMutex);
+        if (g_externalSceneDepth > 0) {
+            return false;
+        }
         if (g_state != PlayerState::kDowned && g_state != PlayerState::kExternalScene) {
             return false;
         }
@@ -404,6 +411,9 @@ namespace RIP
 
         {
             std::scoped_lock lock(g_stateMutex);
+            if (g_externalSceneDepth > 0) {
+                return false;
+            }
             if (g_state != PlayerState::kDowned && g_state != PlayerState::kExternalScene) {
                 return false;
             }
