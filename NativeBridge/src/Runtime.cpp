@@ -1,4 +1,5 @@
 #include "RIP/Runtime.h"
+#include "RIP/MoreRagdollBridge.h"
 #include "RIP/DamagePolicy.h"
 
 #include <algorithm>
@@ -136,9 +137,18 @@ namespace
             g_resumeSuppressed = false;
         }
 
-        EnterDownedPose(player, triggerPose && config.enableRagdoll);
-        SKSE::log::info("Player entered RIP downed state; ragdoll={}, delay={:.2f}s",
-                        triggerPose && config.enableRagdoll, config.recoveryDelaySeconds);
+        bool frameworkRagdoll = false;
+        if (triggerPose && config.enableRagdoll) {
+            frameworkRagdoll = RIP::MoreRagdoll::Start(player, 120.0F);
+        }
+        if (!frameworkRagdoll) {
+            EnterDownedPose(player, triggerPose && config.enableRagdoll);
+        }
+        SKSE::log::info(
+            "Player entered RIP downed state; More Ragdoll API={}, fallback pose={}, delay={:.2f}s",
+            frameworkRagdoll,
+            triggerPose && config.enableRagdoll && !frameworkRagdoll,
+            config.recoveryDelaySeconds);
     }
 
     [[nodiscard]] bool RecoveryBlocked(RE::PlayerCharacter* player, const Config& config)
@@ -181,12 +191,15 @@ namespace
             }
         }
 
-        player->SetLifeState(RE::ACTOR_LIFE_STATE::kAlive);
-        if (auto* state = player->AsActorState()) {
-            state->actorState1.knockState = RE::KNOCK_STATE_ENUM::kGetUp;
-            state->actorState1.sitSleepState = RE::SIT_SLEEP_STATE::kNormal;
+        const bool releasedByMoreRagdoll = RIP::MoreRagdoll::Disable(player);
+        if (!releasedByMoreRagdoll) {
+            player->SetLifeState(RE::ACTOR_LIFE_STATE::kAlive);
+            if (auto* state = player->AsActorState()) {
+                state->actorState1.knockState = RE::KNOCK_STATE_ENUM::kGetUp;
+                state->actorState1.sitSleepState = RE::SIT_SLEEP_STATE::kNormal;
+            }
+            player->PotentiallyFixRagdollState();
         }
-        player->PotentiallyFixRagdollState();
 
         {
             std::scoped_lock lock(g_stateMutex);
@@ -469,6 +482,11 @@ namespace RIP
     void OnDataLoaded()
     {
         NotifyPlayerLoad();
+        if (RIP::MoreRagdoll::IsAvailable()) {
+            SKSE::log::info("Optional More Ragdoll API v1 detected; physical ragdoll integration is available.");
+        } else {
+            SKSE::log::info("Optional More Ragdoll API not detected; RIP will use its experimental engine downed-state fallback.");
+        }
     }
 
     void OnNewGame()
