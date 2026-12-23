@@ -240,6 +240,21 @@ if "RIP16_Settings.psc" in sources:
         if token not in settings:
             errors.append(f"required default changed or missing: {token}")
 
+native_mrc_path = ROOT / "NativeBridge" / "src" / "MoreRagdollBridge.cpp"
+if native_mrc_path.is_file():
+    native_mrc = native_mrc_path.read_text(encoding="utf-8-sig")
+    for token in [
+        'GetModuleHandleW(L"MoreRagdoll.dll")',
+        'GetProcAddress(module, "GetMoreRagdollAPI")',
+        "GetVersion() != RIP::MoreRagdoll::API::kVersion",
+        "api->StartRagdoll(player->GetFormID(), safetyTimeoutSeconds, true)",
+        "api->Disable(player->GetFormID())",
+    ]:
+        if token not in native_mrc:
+            errors.append(f"optional More Ragdoll API guard missing: {token}")
+else:
+    errors.append(f"missing optional More Ragdoll bridge: {native_mrc_path}")
+
 if "RIP16_MCM.psc" in sources:
     mcm = sources["RIP16_MCM.psc"]
     for page in [
