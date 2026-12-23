@@ -134,6 +134,15 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: Run deterministic Health policy tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path build/policy-tests | Out-Null
+          & cl /nologo /std:c++20 /EHsc /W4 /WX /I NativeBridge/include NativeBridge/tests/HealthPolicyTests.cpp /Fe:build/policy-tests/HealthPolicyTests.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Health policy test compile failed' }
+          & build/policy-tests/HealthPolicyTests.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Health policy tests failed' }
       - name: Restore vcpkg
         shell: pwsh
         run: |
