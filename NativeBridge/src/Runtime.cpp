@@ -93,11 +93,13 @@ namespace
 
     [[nodiscard]] bool IsExternalOwnerPresent(RE::PlayerCharacter* player, const Config& config)
     {
-        if (IsSceneOwned(player, config)) {
-            return true;
-        }
+        const bool sceneActive = IsSceneOwned(player, config);
         std::scoped_lock lock(g_stateMutex);
-        return g_externalSceneDepth > 0;
+        return RIP::detail::ShouldPauseForExternalOwner(
+            config.respectExternalScenes,
+            config.pauseRecoveryForExternalScenes,
+            sceneActive,
+            g_externalSceneDepth > 0);
     }
 
     void EnterDownedPose(RE::PlayerCharacter* player, bool enableRagdoll)
@@ -331,12 +333,18 @@ namespace RIP
         auto* player = RE::PlayerCharacter::GetSingleton();
         const auto config = GetConfig();
         {
+            const bool sceneActive = IsSceneOwned(player, config);
             std::scoped_lock lock(g_stateMutex);
-            if (g_state == PlayerState::kDowned && IsSceneOwned(player, config)) {
+            const bool externalOwnerPresent = RIP::detail::ShouldPauseForExternalOwner(
+                config.respectExternalScenes,
+                config.pauseRecoveryForExternalScenes,
+                sceneActive,
+                g_externalSceneDepth > 0);
+            if (g_state == PlayerState::kDowned && externalOwnerPresent) {
                 g_externalSceneSeen = true;
                 return static_cast<std::int32_t>(PlayerState::kExternalScene);
             }
-            if (g_state == PlayerState::kExternalScene && !IsSceneOwned(player, config) && g_externalSceneDepth == 0) {
+            if (g_state == PlayerState::kExternalScene && !externalOwnerPresent) {
                 g_state = PlayerState::kDowned;
             }
             return static_cast<std::int32_t>(g_state);
@@ -355,7 +363,11 @@ namespace RIP
         }
 
         std::scoped_lock lock(g_stateMutex);
-        if (g_externalSceneDepth > 0) {
+        if (RIP::detail::ShouldPauseForExternalOwner(
+                config.respectExternalScenes,
+                config.pauseRecoveryForExternalScenes,
+                IsSceneOwned(player, config),
+                g_externalSceneDepth > 0)) {
             return false;
         }
         if (g_state != PlayerState::kDowned && g_state != PlayerState::kExternalScene) {
@@ -386,7 +398,11 @@ namespace RIP
 
         {
             std::scoped_lock lock(g_stateMutex);
-            if (g_externalSceneDepth > 0) {
+            if (RIP::detail::ShouldPauseForExternalOwner(
+                    config.respectExternalScenes,
+                    config.pauseRecoveryForExternalScenes,
+                    IsSceneOwned(player, config),
+                    g_externalSceneDepth > 0)) {
                 return false;
             }
             if (g_state != PlayerState::kDowned && g_state != PlayerState::kExternalScene) {
