@@ -83,7 +83,7 @@ if native_runtime_path.is_file():
         "bool IsSafeRecoveryReady()",
         "bool RequestSafeRecovery()",
     ]:
-        match = re.search(re.escape(signature) + r"\\s*\\{(.*?)\\n\\s*\\}", native_runtime, re.DOTALL)
+        match = re.search(re.escape(signature) + r"\s*\{(.*?)\n\s*\}", native_runtime, re.DOTALL)
         if not match or "IsBridgeReady()" not in match.group(1):
             errors.append(f"{signature} must fail closed while the native bridge is not ready")
     if "std::int32_t ragdollMode{ 1 };" not in native_runtime:
