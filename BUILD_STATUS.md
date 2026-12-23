@@ -1,11 +1,12 @@
 # Resurrect in Place 1.7 build status
 
 Last reviewed: 2026-12-23  
-Current source HEAD: `dc9fc20c6ceead1c263c743b6602cafc1dee545f`  
-Current package rebuild: [GitHub Actions run 51298052823](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51298052823)  
-Latest static validation: [run 51298058876](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51298058876)
+Current source validated: `a3b6a5dd6e65cba319793325be961f531ad6a3ce`  
+Current Vortex package source: `ac238b6e5527e753396e742b963420f9a060feb7`  
+Latest static validation: [51300295468](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51300295468)  
+Current Vortex rebuild: [51300193836](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51300193836)
 
-## Verified previous package
+## Previous verified baseline package
 
 The previous known-good Vortex package was built by workflow run `50013554895` on 17 December 2026 from source commit `9a5c42d81ef04d98816139c21c8b688588a4ca0a`.
 
@@ -23,25 +24,44 @@ The Vortex artifact was downloaded and inspected. Its inner ZIP contains:
 
 The prior inner ZIP passed `unzip -t`; its SHA-256 was `a8e2a43e043b279fcdfe3026b1e22c14f2d83f91037df49d4ae00083e3d8213d`.
 
-## 2026-12-23 hardening wave
+## 2026-12-23 native safety and test wave
 
-The current source adds the following protections:
-- Native bridge readiness flags are atomic.
-- `GetPlayerState`, `IsSafeRecoveryReady` and `RequestSafeRecovery` fail closed while the bridge or health hook is not ready.
-- The original Health virtual-function pointer is published before the vtable thunk becomes visible, preventing a null-original window from swallowing an ActorValueOwner write.
-- If a compatible vfunc was displaced during installation, the hook chains to the displaced function rather than restoring a stale pointer.
-- Recovery rechecks registered external-scene ownership while holding the state lock.
-- Non-finite numeric Papyrus setting values are rejected before they enter runtime configuration.
-- The static validator checks these requirements.
+The current native source adds:
+- Atomic bridge-ready and player-validated flags.
+- Fail-closed state/recovery APIs until the exact PlayerCharacter receiver and Health hook are ready.
+- Publication of the original Health function before exposing the vtable thunk.
+- Chaining to a compatible vfunc displaced during installation.
+- Rejection of non-finite numeric Papyrus setting values.
+- Rechecking of setting-gated external-scene ownership while state locks are held.
+- A pure, separately unit-tested Health damage policy.
+- **14 deterministic native policy tests**, run by the Windows MSVC job before native package creation. The current package run reports this test step successful.
 
-Commits in this wave:
-- `6ca9dd4b2f321b1150ac90e784f6067aaddcbfb4` — fail-closed native readiness.
-- `c28189b43a3527be1ef7d0950735830177e11db8` — safe original-function publication and hook chaining.
-- `a86b8dbc43936c9093b1531e226178a641abca40` and `093782421278f8498448070348f1b5930f52e7de` — static checks and matcher correction.
-- `46aea63f71be4d05c37967c7370465d7e1de399d` — finite-setting and external-scene recovery guards.
-- `dc9fc20c6ceead1c263c743b6602cafc1dee545f` — static tests for the final guards.
+The static source validator passed on current HEAD in run `51300295468`.
 
-Static source validation on the current HEAD passed in run `51298058876`. The current Vortex rebuild run `51298052823` has Papyrus and ESP jobs passing; its native MSVC/CommonLib job is still running at the last status check. Do not treat the rebuild as complete until that run finishes and its artifact is downloaded and inspected.
+## Optional physical ragdoll integration
+
+The native bridge includes a dynamic, optional More Ragdoll Control API v1 client:
+- Looks for an already loaded `MoreRagdoll.dll` and the exported `GetMoreRagdollAPI`.
+- Verifies API version 1 before making calls.
+- Starts a timed ragdoll for the player and records whether RIP acquired the hold.
+- Releases the hold only when RIP itself acquired it; it does not disable a ragdoll owned by another mod.
+- Does not start its own ragdoll pose while an external scene already owns the player.
+- Falls back to the existing experimental engine downed-state pose when the framework is missing, incompatible or refuses the request.
+
+More Ragdoll is not bundled and is not required for RIP to load. Its published requirements include Behavior Data Injector and Pandora Behaviour Engine Plus. The More Ragdoll API has been inspected against its public v1 header, but this integration has not been tested inside Skyrim SE 1.5.97. A physical ragdoll is only expected when the framework and its behavior requirements are separately installed and working.
+
+## Current updated package build state
+
+Workflow run `51300193836` is building the integrated source at commit `ac238b6e5527e753396e742b963420f9a060feb7`.
+
+At the last status review:
+- Papyrus compile + PEX dependency closure: **PASS**.
+- ESP reconstruction: **PASS**.
+- Deterministic Health-policy tests on Windows MSVC: **PASS**.
+- Native CommonLibSSE-NG installation: **IN PROGRESS**.
+- Native DLL configure/build and package assembly: **PENDING**.
+
+Do not treat the rebuild as complete until the native build and package jobs pass, the artifact is downloaded, and its inner ZIP, DLL architecture, contents and checksum are inspected.
 
 ## Configuration and MCM boundaries
 
@@ -50,15 +70,15 @@ Static source validation on the current HEAD passed in run `51298058876`. The cu
 - Persistent Custom profile remains available.
 - Receiver is the exact `PlayerCharacter` singleton; there is no sex filter.
 - MCM controls without a verified native implementation remain disabled.
+- More Ragdoll support is optional; the base RIP package does not include that framework or its behavior dependencies.
 
 ## Release blockers
 
 1. The Health hook remains a candidate interception of PlayerCharacter's modifier-based `ActorValueOwner::RestoreActorValue` virtual call (vtable group 5, slot 0x06). Its exact ABI/call coverage against Skyrim SE 1.5.97.0 has not been independently proven in-game.
-2. Fall/environmental damage, direct scripted `SetActorValue` writes, poison/DOT, traps, vanilla killmoves, one-shot attacks and all third-party damage paths are not covered by a universal guarantee.
-3. No speculative `KillImpl` hook is installed; its exact 1.5.97 ABI and call order remain unverified.
-4. The current downed pose uses actor knock-state handling and `PotentiallyFixRagdollState`; real physics ragdoll is not demonstrated.
-5. The non-lethal enemy killmove-like animation flow is not implemented.
-6. External-scene handling has scene checks and RIP's manual `BeginExternalScene` / `EndExternalScene` API. No universal or specific third-party adapters are bundled or tested.
-7. No Skyrim SE 1.5.97 runtime test, camera test, actual ragdoll test, save/load test, repeated vanilla NPC killmove test or third-party conflict test has been completed.
+2. Fall/environmental damage, direct scripted `SetActorValue` writes, poison/DOT, traps, vanilla killmoves, one-shot attacks and all third-party damage paths do not have a universal prevention guarantee.
+3. No `KillImpl` hook is installed; its exact 1.5.97 ABI and call order remain unverified. The non-lethal enemy killmove-like animation flow is not implemented.
+4. The fallback downed pose uses actor knock-state handling and `PotentiallyFixRagdollState`; it is not demonstrated physical ragdoll physics. Optional More Ragdoll integration has not yet been tested in-game.
+5. External-scene handling has scene checks and RIP's manual `BeginExternalScene` / `EndExternalScene` API. No universal or specific third-party adapter is bundled or tested.
+6. No Skyrim SE 1.5.97 runtime test, camera test, actual ragdoll test, save/load test, repeated vanilla NPC killmove test or third-party conflict test has been completed.
 
-**Status:** source hardening is committed and statically validated. A known-good development/test ZIP exists from the earlier successful run. The updated rebuild is still pending. No package is a release-ready mod until the in-game acceptance tests pass.
+**Status:** source hardening and static validation are complete; the updated Vortex build is in progress. The previous known-good package is a development/test build. No artifact should be called release-ready until the new package passes archive verification and the in-game acceptance suite is completed.
