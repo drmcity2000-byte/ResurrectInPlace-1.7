@@ -252,6 +252,14 @@ if native_mrc_path.is_file():
     ]:
         if token not in native_mrc:
             errors.append(f"optional More Ragdoll API guard missing: {token}")
+    for token in [
+        "bool g_moreRagdollOwned{ false };",
+        "frameworkRagdoll = RIP::MoreRagdoll::Start(player, 120.0F);",
+        "releaseMoreRagdoll && RIP::MoreRagdoll::Disable(player)",
+        "if (!externalOwnerPresent && triggerPose && config.enableRagdoll)",
+    ]:
+        if token not in native_runtime:
+            errors.append(f"RIP-owned optional ragdoll safety guard missing: {token}")
 else:
     errors.append(f"missing optional More Ragdoll bridge: {native_mrc_path}")
 
