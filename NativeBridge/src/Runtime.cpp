@@ -1,6 +1,7 @@
 #include "RIP/Runtime.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <mutex>
@@ -46,13 +47,19 @@ namespace
     std::int32_t g_externalSceneDepth{ 0 };
     bool g_externalSceneSeen{ false };
     bool g_resumeSuppressed{ false };
-    bool g_playerValidated{ false };
-    bool g_hooksReady{ false };
+    std::atomic_bool g_playerValidated{ false };
+    std::atomic_bool g_hooksReady{ false };
 
     [[nodiscard]] Config GetConfig()
     {
         std::scoped_lock lock(g_configMutex);
         return g_config;
+    }
+
+    [[nodiscard]] bool IsBridgeReady() noexcept
+    {
+        return g_hooksReady.load(std::memory_order_acquire) &&
+               g_playerValidated.load(std::memory_order_acquire);
     }
 
     [[nodiscard]] bool IsExcludedRace(RE::PlayerCharacter* player)
@@ -234,7 +241,7 @@ namespace RIP
         }
 
         auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!g_hooksReady || !g_playerValidated ||
+        if (!IsBridgeReady() ||
             !player || owner != player->AsActorValueOwner()) {
             return false;
         }
@@ -316,7 +323,7 @@ namespace RIP
 
     void BeginDownedFromHealthBoundary()
     {
-        if (!g_hooksReady || !g_playerValidated) {
+        if (!IsBridgeReady()) {
             return;
         }
         auto* player = RE::PlayerCharacter::GetSingleton();
@@ -326,8 +333,8 @@ namespace RIP
     void NotifyPlayerLoad()
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
-        g_playerValidated = player != nullptr;
-        if (!g_playerValidated) {
+        g_playerValidated.store(player != nullptr, std::memory_order_release);
+        if (!player) {
             std::scoped_lock lock(g_stateMutex);
             g_state = PlayerState::kUnknown;
             SKSE::log::warn("Native bridge receiver rejected: PlayerCharacter singleton is unavailable.");
@@ -339,6 +346,9 @@ namespace RIP
 
     std::int32_t GetPlayerState()
     {
+        if (!IsBridgeReady()) {
+            return static_cast<std::int32_t>(PlayerState::kUnknown);
+        }
         auto* player = RE::PlayerCharacter::GetSingleton();
         const auto config = GetConfig();
         {
@@ -358,7 +368,7 @@ namespace RIP
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
         const auto config = GetConfig();
-        if (!player || !config.enableRecovery || !config.automaticGetUp) {
+        if (!IsBridgeReady() || !player || !config.enableRecovery || !config.automaticGetUp) {
             return false;
         }
         if (RecoveryBlocked(player, config)) {
@@ -385,7 +395,7 @@ namespace RIP
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
         const auto config = GetConfig();
-        if (!player || !config.enabled || !config.enableRecovery || !config.automaticGetUp) {
+        if (!IsBridgeReady() || !player || !config.enabled || !config.enableRecovery || !config.automaticGetUp) {
             return false;
         }
         if (RecoveryBlocked(player, config)) {
@@ -446,9 +456,9 @@ namespace RIP
 
     void SetHooksReady(bool ready)
     {
-        g_hooksReady = ready;
+        g_hooksReady.store(ready, std::memory_order_release);
         if (!ready) {
-            g_playerValidated = false;
+            g_playerValidated.store(false, std::memory_order_release);
             SKSE::log::critical("RIP 1.7 protection remains disabled because required hooks are unavailable.");
         } else {
             SKSE::log::info("RIP 1.7 player protection hooks are ready.");
