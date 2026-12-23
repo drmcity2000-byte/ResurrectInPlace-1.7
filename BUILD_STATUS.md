@@ -4,7 +4,7 @@ Last reviewed: 2026-12-23
 Current source validated: `a3b6a5dd6e65cba319793325be961f531ad6a3ce`  
 Current Vortex package source: `ac238b6e5527e753396e742b963420f9a060feb7`  
 Latest static validation: [51300295468](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51300295468)  
-Current Vortex rebuild: [51300193836](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51300193836)
+Current Vortex rebuild: [51300938060](https://github.com/drmcity2000-byte/ResurrectInPlace-1.7/actions/runs/51300938060)
 
 ## Previous verified baseline package
 
@@ -34,7 +34,7 @@ The current native source adds:
 - Rejection of non-finite numeric Papyrus setting values.
 - Rechecking of setting-gated external-scene ownership while state locks are held.
 - A pure, separately unit-tested Health damage policy.
-- **14 deterministic native policy tests**, run by the Windows MSVC job before native package creation. The current package run reports this test step successful.
+- **18 deterministic native policy tests**, run by the Windows MSVC job before native package creation. The current package run reports this test step successful.
 
 The static source validator passed on current HEAD in run `51300295468`.
 
@@ -57,7 +57,7 @@ Workflow run `51300193836` is building the integrated source at commit `ac238b6e
 At the last status review:
 - Papyrus compile + PEX dependency closure: **PASS**.
 - ESP reconstruction: **PASS**.
-- Deterministic Health-policy tests on Windows MSVC: **PASS**.
+- Deterministic Health-policy tests on Windows MSVC (18 cases): **PASS**.
 - Native CommonLibSSE-NG installation: **IN PROGRESS**.
 - Native DLL configure/build and package assembly: **PENDING**.
 
