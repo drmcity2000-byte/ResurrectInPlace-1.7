@@ -68,6 +68,10 @@ if native_runtime_path.is_file():
         errors.append("native receiver contains a sex restriction")
     if "RE::PlayerCharacter::GetSingleton()" not in native_runtime:
         errors.append("native receiver must resolve PlayerCharacter singleton")
+    if "RIP::detail::EvaluateHealthWrite(" not in native_runtime:
+        errors.append("native runtime must use the separately unit-tested Health policy helper")
+    if "player KillImpl guard" in native_runtime:
+        errors.append("do not claim a KillImpl guard exists until its hook is implemented and verified")
     for token in [
         "#include <atomic>",
         "std::atomic_bool g_playerValidated{ false };",
