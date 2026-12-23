@@ -96,11 +96,28 @@ int main()
               !RIP::detail::ShouldPauseForExternalOwner(true, false, true, true));
     }
 
+    {
+        Check("downed pose starts when enabled and no other owner is active",
+              RIP::detail::ShouldStartDownedPose(true, false, false));
+    }
+    {
+        Check("downed pose is deferred while an external scene owns the player",
+              !RIP::detail::ShouldStartDownedPose(true, true, false));
+    }
+    {
+        Check("downed pose is deferred during a vanilla killmove",
+              !RIP::detail::ShouldStartDownedPose(true, false, true));
+    }
+    {
+        Check("disabled ragdoll option never starts a pose",
+              !RIP::detail::ShouldStartDownedPose(false, false, false));
+    }
+
     if (failures != 0) {
         std::cerr << failures << " health policy test(s) failed.\n";
         return 1;
     }
 
-    std::cout << "All 14 native policy tests passed.\n";
+    std::cout << "All 18 native policy tests passed.\n";
     return 0;
 }
