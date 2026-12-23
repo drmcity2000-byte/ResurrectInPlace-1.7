@@ -53,7 +53,10 @@ namespace RIP::MoreRagdoll
         // More Ragdoll owns the native ragdoll transition and schedules the
         // timeout on Skyrim's main thread. The 120-second timeout is a final
         // failsafe; normal RIP recovery releases the hold much earlier.
-        return api->StartRagdoll(player->GetFormID(), safetyTimeoutSeconds, true);
+        // At the safety timeout, release the hold without forcing GetUp.
+        // RIP's normal recovery path calls Disable explicitly. This avoids
+        // sending a forced GetUp into a long-running external defeat scene.
+        return api->StartRagdoll(player->GetFormID(), safetyTimeoutSeconds, false);
     }
 
     bool Disable(RE::PlayerCharacter* player) noexcept
