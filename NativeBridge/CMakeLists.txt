@@ -18,10 +18,13 @@ add_library(ResurrectInPlace SHARED
     src/Papyrus.cpp
     src/Runtime.cpp
     src/DamageHook.cpp
+    src/MoreRagdollBridge.cpp
     src/Serialization.cpp
     include/RIP/PCH.h
     include/RIP/Runtime.h
     include/RIP/DamagePolicy.h
+    include/RIP/MoreRagdollAPI.h
+    include/RIP/MoreRagdollBridge.h
     include/RIP/DamageHook.h
     include/RIP/Papyrus.h
     include/RIP/Serialization.h
