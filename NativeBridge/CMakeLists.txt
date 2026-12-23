@@ -21,6 +21,7 @@ add_library(ResurrectInPlace SHARED
     src/Serialization.cpp
     include/RIP/PCH.h
     include/RIP/Runtime.h
+    include/RIP/DamagePolicy.h
     include/RIP/DamageHook.h
     include/RIP/Papyrus.h
     include/RIP/Serialization.h
