@@ -12,6 +12,16 @@ namespace RIP::detail
         float adjustedDelta{ 0.0F };
     };
 
+    [[nodiscard]] inline bool ShouldPauseForExternalOwner(
+        bool respectExternalScenes,
+        bool pauseRecoveryForExternalScenes,
+        bool sceneActive,
+        bool registeredExternalScene) noexcept
+    {
+        return respectExternalScenes && pauseRecoveryForExternalScenes &&
+               (sceneActive || registeredExternalScene);
+    }
+
     // Pure policy decision. Callers must validate all floating-point inputs
     // before invoking this helper. The caller remains responsible for ensuring
     // the receiver is the exact PlayerCharacter ActorValueOwner.
