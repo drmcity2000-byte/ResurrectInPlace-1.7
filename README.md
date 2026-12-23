@@ -1,22 +1,20 @@
 # Resurrect in Place 1.7
 
 **Target:** Skyrim Special Edition 1.5.97.0 (SKSE runtime-specific build).  
-**Delivery:** Vortex-importable Data-root ZIP; current artifact is labelled development/test.
+**Delivery:** Vortex-importable Data-root ZIP; current package designation is development/test.
 
 ## Scope
 
 - Receiver is the exact `PlayerCharacter` singleton. No player-sex restriction is applied; NPCs and followers are not RIP receivers.
 - Modern Default uses the selected Health-threshold mode (50%), a 5-second recovery delay, and 100% Health restoration.
 - Legacy 1.5 is retained as a separate preset with lethal-boundary mode and 10-second recovery pacing. Legacy blue/aura visuals remain disabled.
-- The original 1.5 ESP is reconstructed and retained with its original records and compatible vanilla IDLE overrides.
+- Original 1.5 plugin data and compatible vanilla IDLE overrides are retained through the ESP reconstruction pipeline.
 - No global Essential/Protected/Immortal flags, global console toggles, camera takeover, teleport or blue aura.
 - Recovery pauses while the current scene or an explicit compatibility adapter owns the player. The current build does not bundle universal third-party adapters.
 
-## Current package
+## Build status
 
-The GitHub Actions Vortex package run `50013554895` (17 December 2026, source commit `9a5c42d81ef04d98816139c21c8b688588a4ca0a`) completed its Papyrus, ESP, native DLL and package jobs successfully. Its output contains the ESP, four PEX scripts, Papyrus source files and x64 `SKSE/Plugins/ResurrectInPlace.dll`. The inner ZIP passed archive integrity and SHA-256 verification.
-
-The ZIP is suitable for Vortex import as a **development/test build**. It is not a release-ready mod: Skyrim SE 1.5.97 runtime testing, damage-path coverage, camera/get-up tests, physical ragdoll validation and third-party compatibility testing remain outstanding.
+A previous full Vortex development/test ZIP was successfully built and verified in GitHub Actions run `50013554895`. The source has since received additional native safety hardening. The current source validation passes in run `51298058876`; the updated Vortex rebuild is in progress in run `51298052823`. See [BUILD_STATUS.md](BUILD_STATUS.md) for precise status and artifact verification.
 
 ## Safety and implementation limits
 
