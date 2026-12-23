@@ -22,6 +22,14 @@ namespace RIP::detail
                (sceneActive || registeredExternalScene);
     }
 
+    [[nodiscard]] inline bool ShouldStartDownedPose(
+        bool enableRagdoll,
+        bool externalOwnerPresent,
+        bool vanillaKillmoveActive) noexcept
+    {
+        return enableRagdoll && !externalOwnerPresent && !vanillaKillmoveActive;
+    }
+
     // Pure policy decision. Callers must validate all floating-point inputs
     // before invoking this helper. The caller remains responsible for ensuring
     // the receiver is the exact PlayerCharacter ActorValueOwner.
